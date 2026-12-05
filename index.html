@@ -158,7 +158,7 @@
 <!-- BUGÜN -->
 <section id="s-bugun" class="on">
   <h1>Kur'an Takip</h1>
-  <div class="sub" id="selam"></div>
+  <div class="sub"><span id="selam"></span> <span id="bulut"></span></div>
 
   <div class="card" style="margin-top:14px">
     <div class="yer">
@@ -271,6 +271,30 @@
   </div>
   <h2>Hata raporu</h2>
   <div class="card" id="rapor"></div>
+  <h2>Hesap</h2>
+  <div class="card" id="hesap">
+    <div id="h-yok">
+      <div class="sub">Giriş yaparsan kayıtların hesabında saklanır; telefon, tablet ve bilgisayarda kaldığın yerden devam edersin. Market uygulamasındaki hesabınla da girebilirsin.</div>
+      <button class="btn" id="h-google" style="width:100%;margin-top:12px">Google ile giriş yap</button>
+      <div class="sub" style="text-align:center;margin:10px 0">ya da e-posta ile</div>
+      <form id="h-form">
+        <input id="h-email" type="email" autocomplete="email" placeholder="E-posta" required style="margin-bottom:8px">
+        <input id="h-sifre" type="password" autocomplete="current-password" placeholder="Şifre (en az 6 karakter)" required minlength="6">
+        <button class="btn2" id="h-gir" style="width:100%;margin-top:8px">Giriş yap</button>
+      </form>
+      <div class="row" style="justify-content:space-between">
+        <button class="link" id="h-mod">Hesabın yok mu? Hesap oluştur</button>
+        <button class="link" id="h-unuttum" style="color:var(--muted)">Şifremi unuttum</button>
+      </div>
+    </div>
+    <div id="h-var" style="display:none">
+      <div class="row" style="justify-content:space-between">
+        <div style="min-width:0"><b id="h-kim" style="word-break:break-all"></b><div class="sub" id="h-durum"></div></div>
+        <button class="btn2" id="h-cik" style="flex:none">Çıkış</button>
+      </div>
+    </div>
+    <div id="h-hata" class="sub" style="margin-top:8px;color:var(--danger)"></div>
+  </div>
   <h2>Ayarlar</h2>
   <div class="card">
     <label class="sub" for="hedef">Günlük hedef (sayfa)</label>
@@ -332,6 +356,7 @@
 
 <script src="veri.js"></script>
 <script src="takip.js"></script>
+<script src="bulut.js"></script>
 <script>
 // ---------- Kayıt ----------
 const ANAHTAR = "kuran-takip-v1";
@@ -348,7 +373,8 @@ function birlestir(v) {
   d.dinle = Object.assign(yeni().dinle, v.dinle);
   return d;
 }
-function kaydet() { localStorage.setItem(ANAHTAR, JSON.stringify(D)); }
+function yerelYaz() { localStorage.setItem(ANAHTAR, JSON.stringify(D)); }
+function kaydet() { D.guncel = Date.now(); yerelYaz(); if (window.Bulut) Bulut.yaz(); }
 
 // ---------- Yardımcılar ----------
 function gunAnahtari(t) { return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0"); }
@@ -598,7 +624,7 @@ $("dosya").onchange = async () => {
   $("dosya").value = "";
 };
 $("sifirla").onclick = () => {
-  if (confirm("Tüm okuma, hatim ve ezber kayıtları silinecek. Emin misin?")) { D = yeni(); kaydet(); ciz(); toast("Kayıtlar silindi"); }
+  if (confirm("Tüm okuma, hatim ve ezber kayıtları silinecek. Emin misin?")) { const sil = D.silinen; D = yeni(); D.sifir = Date.now(); D.silinen = sil; kaydet(); ciz(); toast("Kayıtlar silindi"); }
 };
 
 // Telefona yükle
@@ -756,7 +782,7 @@ $("m-ayet").onclick = () => { sesAc(); const x = A.liste[menuI]; menuKapat(); ca
 $("m-devam").onclick = () => { A.ot.poz = menuI; simdi(menuI, false); menuKapat(); toast("Takip bu kelimeden sürüyor"); };
 $("m-sil").onclick = () => {
   const i = menuI, x = A.liste[i];
-  for (let j = D.hatalar.length - 1; j >= 0; j--) { const h = D.hatalar[j]; if (h.s === A.no && h.a === Math.max(1, x.a + 1) && h.k === x.t && h.t >= A.bas) { D.hatalar.splice(j, 1); break; } }
+  for (let j = D.hatalar.length - 1; j >= 0; j--) { const h = D.hatalar[j]; if (h.s === A.no && h.a === Math.max(1, x.a + 1) && h.k === x.t && h.t >= A.bas) { (D.silinen = D.silinen || []).push(h.t + ":" + h.s + ":" + h.a + ":" + h.k + ":" + h.tur); D.hatalar.splice(j, 1); break; } }
   const j = A.ot.hatalar.findIndex((h) => h.i === i); if (j >= 0) A.ot.hatalar.splice(j, 1);
   A.ot.durum[i] = 1; kaydet(); boya(); raporCiz(); menuKapat(); toast("Hata kaydı silindi");
 };
@@ -951,6 +977,38 @@ function raporCiz() {
 
 secenekCiz();
 if (!SR) $("d-destek").textContent = "⚠️ Bu tarayıcı ses tanımayı desteklemiyor. Android'de Chrome, iPhone'da Safari ile aç.";
+// ---------- Hesap ve bulut eşitleme ----------
+window.bulutVeri = () => D;
+window.bulutUygula = (v) => { D = birlestir(v); yerelYaz(); ciz(); };
+window.bulutDurum = (u, yazi, hata) => {
+  $("h-yok").style.display = u ? "none" : ""; $("h-var").style.display = u ? "" : "none";
+  if (u) $("h-kim").textContent = u.email || u.displayName || "Giriş yapıldı";
+  if (yazi) $("h-durum").textContent = yazi;
+  $("bulut").textContent = u ? (hata ? "· ⚠️ eşitlenmedi" : yazi === "Eşitlendi ✓" ? "· ☁️ eşitlendi" : "· ☁️ …") : "";
+  $("h-hata").style.color = hata && hata.startsWith("✓") ? "var(--main)" : "var(--danger)";
+  $("h-hata").textContent = hata || "";
+};
+let yeniHesap = false;
+$("h-mod").onclick = () => {
+  yeniHesap = !yeniHesap;
+  $("h-gir").textContent = yeniHesap ? "Hesap oluştur" : "Giriş yap";
+  $("h-mod").textContent = yeniHesap ? "Hesabın var mı? Giriş yap" : "Hesabın yok mu? Hesap oluştur";
+  $("h-sifre").autocomplete = yeniHesap ? "new-password" : "current-password";
+};
+$("h-google").onclick = () => { $("h-hata").textContent = ""; Bulut.google(); };
+$("h-form").onsubmit = async (e) => {
+  e.preventDefault(); $("h-hata").textContent = ""; $("h-gir").disabled = true;
+  await Bulut.eposta($("h-email").value.trim(), $("h-sifre").value, yeniHesap);
+  $("h-gir").disabled = false;
+};
+$("h-unuttum").onclick = () => {
+  const m = $("h-email").value.trim();
+  if (!m) { $("h-hata").textContent = "Önce e-posta adresini yaz."; $("h-email").focus(); return; }
+  Bulut.sifreUnuttum(m);
+};
+$("h-cik").onclick = () => { if (confirm("Çıkış yapılsın mı? Kayıtların bu cihazda da kalır, tekrar girince eşitlenir.")) Bulut.cikis(); };
+Bulut.basla();
+
 ciz();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script>
