@@ -1,11 +1,13 @@
 // Bulut eşitleme: Firebase hesabıyla giriş, kayıtları Firestore'da "kuran/{uid}" belgesinde tutar.
-// Market Listesi ile aynı Firebase projesi: aynı hesapla giriş yapılır.
+// Kendi Firebase projesi: kuran-takip-ae6c6 (Market'ten ayrı).
 (function (kok) {
   const firebaseConfig = {
-    apiKey: "AIzaSyCt6eb5iC-psK7xeETvEdYHKocBiIxzH-A",
-    authDomain: "market-listesi-a9bec.firebaseapp.com",
-    projectId: "market-listesi-a9bec",
-    storageBucket: "market-listesi-a9bec.firebasestorage.app",
+    apiKey: "AIzaSyDCHaRQeoScQN8EHg_KYJp2Y0yIxuj02TI",
+    authDomain: "kuran-takip-ae6c6.firebaseapp.com",
+    projectId: "kuran-takip-ae6c6",
+    storageBucket: "kuran-takip-ae6c6.firebasestorage.app",
+    messagingSenderId: "28101529000",
+    appId: "1:28101529000:web:ff744ae3de4bfb0aad219d",
   };
 
   // ---------- Birleştirme (iki cihazın kayıtları) ----------
@@ -56,7 +58,7 @@
     "auth/unauthorized-domain": "Bu site Firebase'de izinli değil (Authentication → Settings → Authorized domains).",
     "auth/operation-not-allowed": "Bu giriş yöntemi Firebase'de açılmamış.",
     "auth/account-exists-with-different-credential": "Bu e-posta başka bir yöntemle kayıtlı. O yöntemle giriş yap.",
-    "permission-denied": "Firebase izin vermedi: Firestore kuralına \"kuran\" bölümü eklenmeli.",
+    "permission-denied": "Firebase izin vermedi: Firestore kuralları yayınlanmamış olabilir.",
   };
   const SESSIZ = ["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/user-cancelled"];
   const hataYazi = (e) => SESSIZ.includes(e && e.code) ? "" : (HATA[e && e.code] || "Bir sorun çıktı: " + ((e && (e.code || e.message)) || ""));
