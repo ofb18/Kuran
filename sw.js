@@ -1,5 +1,5 @@
 // Uygulama dosyalarını önbelleğe alır: internet yokken de açılır.
-const CACHE = "kuranapp-v1";
+const CACHE = "kuranapp-v2";
 const SHELL = ["./", "index.html", "veri.js", "takip.js", "amiri-quran.woff2", "manifest.json", "icon-192.png", "icon-512.png", "icon-180.png"];
 
 self.addEventListener("install", (e) => {

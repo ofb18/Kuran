@@ -136,6 +136,19 @@
   .menu .ar { font-size: 30px; text-align: center; margin-bottom: 8px; }
   .menu button { display: block; width: 100%; text-align: left; margin-top: 8px; }
   .dinle-btn { flex: none; background: var(--soft); color: var(--main); width: 40px; height: 40px; border-radius: 50%; font-size: 18px; }
+  .sayfa-ayrac { display: block; direction: ltr; text-align: center; font-family: -apple-system, Roboto, sans-serif; font-size: 12px; font-weight: 600;
+    color: var(--muted); border-top: 1px dashed var(--line); margin: 12px 0 2px; padding-top: 2px; line-height: 1.6; }
+  .seg { display: flex; background: var(--line); border-radius: 12px; padding: 3px; margin: 12px 0 0; }
+  .seg button { flex: 1; background: none; color: var(--muted); padding: 8px; font-weight: 600; border-radius: 10px; }
+  .seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px #0002; }
+  .sgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .sgrid button { background: var(--card); border: 1px solid var(--line); color: var(--text); padding: 8px 2px; border-radius: 10px; font-weight: 700; font-size: 15px; line-height: 1.15; }
+  .sgrid button small { display: block; font-size: 10px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sgrid button.okundu { background: var(--main); color: #fff; border-color: var(--main); }
+  .sgrid button.okundu small { color: #ccfbf1; }
+  .sgrid button.su { border: 2px solid var(--main); }
+  .sgrid button.parla { animation: parla 1.2s 2; }
+  @keyframes parla { 50% { box-shadow: 0 0 0 4px var(--gold); } }
   .tavsiye { background: var(--soft); color: var(--text); border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-top: 10px; }
 </style>
 </head>
@@ -190,6 +203,12 @@
       <select id="d-sure" style="flex:1;min-width:0"></select>
       <input id="d-ayet" type="number" inputmode="numeric" min="1" value="1" style="width:84px;flex:none" aria-label="Başlangıç ayeti">
     </div>
+    <div class="row" style="margin-top:8px">
+      <span class="sub" style="flex:none">Sayfa</span>
+      <button class="btn2" id="d-sonraki" style="flex:none;padding:10px 14px" aria-label="Sonraki sayfa">◀</button>
+      <input id="d-sayfa" type="number" inputmode="numeric" min="1" max="604" style="text-align:center" aria-label="Sayfa">
+      <button class="btn2" id="d-onceki" style="flex:none;padding:10px 14px" aria-label="Önceki sayfa">▶</button>
+    </div>
     <div class="ayar-satir">
       <button class="chip" id="o-gizle">🙈 Ezber modu</button>
       <button class="chip" id="o-meal">📘 Meal</button>
@@ -225,10 +244,22 @@
 
 <!-- SURELER -->
 <section id="s-sure">
-  <h1>Sureler</h1>
-  <div class="sub" id="ezber-ozet"></div>
-  <input id="ara" type="search" placeholder="Sure ara… (ad veya numara)" style="margin:12px 0">
-  <ul id="sureler"></ul>
+  <h1>Kur'an</h1>
+  <div class="seg"><button id="g-sure" class="on">Sureler</button><button id="g-sayfa">Sayfalar</button><button id="g-cuz">Cüzler</button></div>
+  <div id="v-sure">
+    <div class="sub" id="ezber-ozet" style="margin-top:10px"></div>
+    <input id="ara" type="search" placeholder="Sure ara… (ad veya numara)" style="margin:12px 0">
+    <ul id="sureler"></ul>
+  </div>
+  <div id="v-sayfa" style="display:none">
+    <form class="row" id="f-sayfa" style="margin:12px 0">
+      <input id="ara-sayfa" type="number" inputmode="numeric" min="1" max="604" placeholder="Sayfa no (1–604)">
+      <button class="btn2" style="flex:none">Git</button>
+    </form>
+    <div class="sub">Koyu sayfalar bu hatimde okundu. Sayfaya dokun: kaldığın yer yap ya da sesli oku.</div>
+    <div id="sayfalar"></div>
+  </div>
+  <div id="v-cuz" style="display:none"><ul id="cuzler" style="margin-top:12px"></ul></div>
 </section>
 
 <!-- GEÇMİŞ / AYARLAR -->
@@ -267,7 +298,7 @@
   <button data-s="bugun" class="on"><span>📖</span>Bugün</button>
   <button data-s="dinle"><span>🎙️</span>Dinle</button>
   <button data-s="hatim"><span>🕋</span>Hatim</button>
-  <button data-s="sure"><span>📜</span>Sureler</button>
+  <button data-s="sure"><span>📜</span>Kur'an</button>
   <button data-s="ayar"><span>📊</span>Geçmiş</button>
 </nav>
 
@@ -284,6 +315,8 @@
   <button class="link" id="m-kapat" style="text-align:center">Kapat</button>
 </div>
 <audio id="ses" preload="none"></audio>
+<div class="menu" id="sheet"><div style="text-align:center;font-weight:700;font-size:18px" id="sheet-b"></div><div class="sub" id="sheet-a" style="text-align:center"></div><div id="sheet-d"></div>
+  <button class="link" id="sheet-k" style="text-align:center">Kapat</button></div>
 <div class="kutlama" id="ozet"><div class="card" style="text-align:left">
   <h2 style="margin-top:0;text-align:center">Okuma özeti</h2>
   <div id="ozet-ic"></div>
@@ -390,7 +423,7 @@ function ciz() {
   const saat = new Date().getHours();
   $("selam").textContent = (saat < 5 ? "Hayırlı geceler" : saat < 12 ? "Hayırlı sabahlar" : saat < 18 ? "Hayırlı günler" : "Hayırlı akşamlar") + " · " + tarihYaz(bugun());
   $("sayfa").textContent = siradaki;
-  $("konum").innerHTML = "<b>" + SURELER[si][0] + "</b> suresi · " + (ci + 1) + ". cüz";
+  $("konum").innerHTML = "<b>" + SURELER[si][0] + "</b> suresi · " + (ci + 1) + ". cüz <span class=\"sub\">›</span>";
   const oran = Math.min(1, bugunOkunan / D.hedef), r = 40, c = 2 * Math.PI * r;
   $("ring").innerHTML = `<svg width="92" height="92"><circle cx="46" cy="46" r="${r}" fill="none" stroke="var(--line)" stroke-width="9"/>
     <circle cx="46" cy="46" r="${r}" fill="none" stroke="${oran >= 1 ? "var(--gold)" : "var(--main)"}" stroke-width="9" stroke-linecap="round"
@@ -417,8 +450,8 @@ function ciz() {
     return `<li class="sure"><div class="no">${D.hatimler.length - j}</div><div class="ad"><b>${tarihYaz(h.bitis)}</b><span class="sub">${gun} günde</span></div></li>`;
   }).join("") : `<li class="sub">Henüz tamamlanan hatim yok. İlk hatmin yolda 🌱</li>`;
 
-  // Sureler
-  sureCiz();
+  // Sureler, sayfalar, cüzler
+  sureCiz(); sayfaCiz(); if (gorunum === "cuz") cuzListeCiz();
   raporCiz();
 
   // Geçmiş
@@ -447,6 +480,73 @@ function sureCiz() {
   const ez = Object.values(D.ezber).filter((v) => v === 2).length, cal = Object.values(D.ezber).filter((v) => v === 1).length;
   $("ezber-ozet").textContent = "Ezber: " + ez + " sure tamam" + (cal ? ", " + cal + " sure çalışılıyor" : "") + " · Sureye dokun: oradan okumaya başla";
 }
+
+// ---------- Sayfalar ve cüzler ----------
+let gorunum = "sure";
+function gorunumSec(g) {
+  gorunum = g;
+  ["sure", "sayfa", "cuz"].forEach((x) => { $("g-" + x).classList.toggle("on", x === g); $("v-" + x).style.display = x === g ? "" : "none"; });
+  if (g === "sayfa") sayfaCiz(); if (g === "cuz") cuzListeCiz();
+}
+["sure", "sayfa", "cuz"].forEach((x) => $("g-" + x).onclick = () => gorunumSec(x));
+function sayfaCiz() {
+  if (gorunum !== "sayfa") return;
+  let h = "";
+  for (let c = 0; c < 30; c++) {
+    const bas = CUZLER[c], son = c < 29 ? CUZLER[c + 1] - 1 : TOPLAM_SAYFA;
+    h += `<h2>${c + 1}. Cüz <span class="sub">· sayfa ${bas}–${son}</span></h2><div class="sgrid">`;
+    for (let p = bas; p <= son; p++) {
+      const [su, ay] = SAYFALAR[p - 1];
+      const yeniSure = SURELER.findIndex((x) => x[2] === p);
+      const ad = yeniSure >= 0 ? SURELER[yeniSure][0] : SURELER[su - 1][0] + " " + ay;
+      h += `<button data-p="${p}" class="${p <= D.sayfa ? "okundu" : p === D.sayfa + 1 ? "su" : ""}">${p}<small>${ad}</small></button>`;
+    }
+    h += "</div>";
+  }
+  $("sayfalar").innerHTML = h;
+}
+function cuzListeCiz() {
+  $("cuzler").innerHTML = CUZLER.map((b, c) => {
+    const son = c < 29 ? CUZLER[c + 1] - 1 : TOPLAM_SAYFA, [su, ay] = SAYFALAR[b - 1];
+    const okunan = Math.max(0, Math.min(son - b + 1, D.sayfa - b + 1));
+    return `<li class="sure" data-c="${c}" style="cursor:pointer"><div class="no">${c + 1}</div>
+      <div class="ad"><b>${c + 1}. Cüz</b><span class="sub">${SURELER[su - 1][0]} ${ay}. ayet · sayfa ${b}–${son}</span></div>
+      <span class="sub">${okunan ? okunan + "/" + (son - b + 1) : ""}</span></li>`;
+  }).join("");
+}
+function sheet(baslik, alt, secenekler) {
+  $("sheet-b").textContent = baslik; $("sheet-a").textContent = alt;
+  $("sheet-d").innerHTML = "";
+  secenekler.forEach(([yazi, fn]) => { const b = document.createElement("button"); b.className = "btn2"; b.textContent = yazi; b.onclick = () => { sheetKapat(); fn(); }; $("sheet-d").appendChild(b); });
+  $("sheet").style.display = "block"; $("menu-arka").style.display = "block";
+}
+function sheetKapat() { $("sheet").style.display = "none"; $("menu-arka").style.display = "none"; }
+$("sheet-k").onclick = sheetKapat;
+function sayfaMenu(p) {
+  const [su, ay] = SAYFALAR[p - 1];
+  sheet("Sayfa " + p, SURELER[su - 1][0] + " " + ay + ". ayet · " + (cuzBul(p) + 1) + ". cüz · " + sayfaAyetSayisi(p) + " ayet", [
+    ["🎙️ Bu sayfayı sesli oku", () => { sekme("dinle"); dinleAc(su, ay); }],
+    ["📍 Kaldığım yer burası olsun", () => yerDegistir(p, "Kaldığın yer: sayfa " + p)],
+  ]);
+}
+$("sayfalar").onclick = (e) => { const b = e.target.closest("[data-p]"); if (b) sayfaMenu(+b.dataset.p); };
+$("cuzler").onclick = (e) => {
+  const li = e.target.closest("[data-c]"); if (!li) return;
+  const c = +li.dataset.c, [su, ay] = SAYFALAR[CUZLER[c] - 1];
+  sheet((c + 1) + ". Cüz", "Sayfa " + CUZLER[c] + " · " + SURELER[su - 1][0] + " " + ay + ". ayet", [
+    ["🎙️ Bu cüzü sesli oku", () => { sekme("dinle"); dinleAc(su, ay); }],
+    ["📄 Sayfalarını göster", () => sayfayaGit(CUZLER[c])],
+    ["📍 Kaldığım yer burası olsun", () => yerDegistir(CUZLER[c], (c + 1) + ". cüze geçildi")],
+  ]);
+};
+function sayfayaGit(p) {
+  sekme("sure"); gorunumSec("sayfa");
+  const b = $("sayfalar").querySelector(`[data-p="${p}"]`); if (!b) return;
+  b.scrollIntoView({ block: "center" }); b.classList.remove("parla"); void b.offsetWidth; b.classList.add("parla");
+}
+$("f-sayfa").onsubmit = (e) => { e.preventDefault(); const p = parseInt($("ara-sayfa").value, 10); if (p >= 1 && p <= TOPLAM_SAYFA) { $("ara-sayfa").blur(); sayfayaGit(p); } };
+$("konum").style.cursor = $("sayfa").parentNode.style.cursor = "pointer";
+$("sayfa").parentNode.onclick = $("konum").onclick = () => sayfayaGit(Math.min(D.sayfa + 1, TOPLAM_SAYFA));
 
 // ---------- Olaylar ----------
 document.querySelectorAll(".plus button").forEach((b) => b.onclick = () => oku(+b.dataset.n));
@@ -541,16 +641,21 @@ $("o-ses").onclick = () => { D.dinle.ses = !D.dinle.ses; kaydet(); secenekCiz();
 $("o-duzelt").onclick = () => { D.dinle.duzelt = !D.dinle.duzelt; kaydet(); secenekCiz(); toast(D.dinle.duzelt ? "Hata olunca doğrusu okunacak" : "Sadece uyarı verilecek"); };
 $("o-has").onchange = () => { D.dinle.has = $("o-has").value; kaydet(); if (A) A.ot.T = Takip.ESIK[D.dinle.has]; };
 $("d-sure").onchange = () => dinleAc(+$("d-sure").value, 1);
+function sayfaAc(p) { if (p >= 1 && p <= TOPLAM_SAYFA) { const [su, ay] = SAYFALAR[p - 1]; dinleAc(su, ay); } }
+$("d-sayfa").onchange = () => sayfaAc(parseInt($("d-sayfa").value, 10));
+$("d-sonraki").onclick = () => sayfaAc((parseInt($("d-sayfa").value, 10) || 0) + 1);
+$("d-onceki").onclick = () => sayfaAc((parseInt($("d-sayfa").value, 10) || 2) - 1);
 $("d-ayet").onchange = () => { const a = parseInt($("d-ayet").value, 10); if (A && a >= 1 && a <= A.ayetler.length) dinleAc(A.no, a); };
 
-async function dinleAc(no, ayet) {
-  if (A && A.ot.kelime) oturumBitir();
-  dur();
+async function dinleAc(no, ayet, devam) {
+  if (devam) { dinliyor = false; if (rec) { try { rec.abort(); } catch {} rec = null; } } // sure bitti, sonrakine geçiliyor
+  else { if (A && A.ot.kelime) oturumBitir(); dur(); }
   $("d-sure").value = no;
   $("mushaf").innerHTML = '<div class="sub" style="direction:ltr">Yükleniyor…</div>';
-  let v;
+  let v; const benim = dinleAc.sira = (dinleAc.sira || 0) + 1; // sadece en son istenen sure açılır
   try { v = await (await fetch("metin/" + String(no).padStart(3, "0") + ".json")).json(); }
   catch { $("mushaf").innerHTML = '<div class="sub" style="direction:ltr">Sure metni yüklenemedi. İnternete bağlanıp tekrar dene (bir kez açılan sure sonra internetsiz de açılır).</div>'; A = null; return; }
+  if (benim !== dinleAc.sira) return;
   ayet = Math.max(1, Math.min(v.a.length, ayet || 1));
   const { liste, ayetTok } = Takip.kelimeler(no, v.a);
   let basPoz = ayet === 1 ? 0 : liste.findIndex((x) => x.a === ayet - 1);
@@ -558,15 +663,20 @@ async function dinleAc(no, ayet) {
   $("d-ayet").max = v.a.length; $("d-ayet").value = ayet;
   D.dinle.sure = no; D.dinle.ayet = ayet; kaydet();
   mushafCiz();
-  durumYaz("Başlamak için mikrofona dokun", "");
+  if (devam && $("mik").classList.contains("on")) {
+    A.bas = Date.now(); dinliyor = true; durumYaz("Dinliyorum… " + SURELER[no - 1][0] + " suresi", ""); dinleBaslat();
+  } else durumYaz("Başlamak için mikrofona dokun", "");
 }
 
 function mushafCiz() {
   const k = (i, t) => `<span class="k d0" data-i="${i}">${t}</span>`;
   let h = "";
   const bes = A.liste.filter((x) => x.a === -1);
+  const ayrac = (a) => { const p = sayfaNo(A.no, a + 1); const [su, ay] = SAYFALAR[p - 1]; return su === A.no && ay === a + 1 ? `<span class="sayfa-ayrac">Sayfa ${p}</span>` : ""; };
+  h += ayrac(0);
   if (bes.length) h += `<div class="besmele">${bes.map((x, i) => k(i, x.t)).join(" ")}</div>`;
   A.ayetTok.forEach((toks, a) => {
+    if (a) h += ayrac(a);
     h += toks.map((t) => t.i < 0 ? `<span>${t.t}</span>` : k(t.i, t.t)).join(" ") + ` <span class="an">${arRakam(a + 1)}</span> `;
     if (D.dinle.meal) h += `<span class="meal">${a + 1}. ${kac(A.meal[a] || "")}</span>`;
   });
@@ -581,6 +691,8 @@ function simdi(p, kaydir) {
   sonSimdi = Math.min(p, A.liste.length - 1);
   const el = kelEl[sonSimdi]; if (!el) return;
   el.classList.add("simdi");
+  const ay = Math.max(1, A.liste[sonSimdi].a + 1), sp = sayfaNo(A.no, ay);
+  if (document.activeElement !== $("d-sayfa")) $("d-sayfa").value = sp;
   if (kaydir) el.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 function durumYaz(a, b) { $("d-durum").textContent = a; if (b !== undefined) $("duyulan").textContent = b; }
@@ -637,7 +749,7 @@ $("mushaf").onclick = (e) => {
   $("m-sil").style.display = d === 2 || d === 3 ? "" : "none";
   $("menu").style.display = "block"; $("menu-arka").style.display = "block";
 };
-const menuKapat = () => { $("menu").style.display = "none"; $("menu-arka").style.display = "none"; };
+const menuKapat = () => { $("menu").style.display = "none"; $("sheet").style.display = "none"; $("menu-arka").style.display = "none"; };
 $("m-kapat").onclick = $("menu-arka").onclick = menuKapat;
 $("m-kelime").onclick = () => { sesAc(); const x = A.liste[menuI]; menuKapat(); calSira([kelimeAdres(x)]).then((ok) => ok || toast("Ses çalınamadı (internet?)")); };
 $("m-ayet").onclick = () => { sesAc(); const x = A.liste[menuI]; menuKapat(); calSira([ayetAdres(x)]).then((ok) => ok || toast("Ses çalınamadı (internet?)")); };
@@ -681,8 +793,12 @@ function isle(metin) {
   D.dinle.ayet = Math.max(1, x.a + 1); kaydet();
   if (uyarildi && D.dinle.duzelt) { boya(); return; } // düzeltme sesi çalıyor; takip ondan sonra sürer
   boya(); simdi(A.ot.poz, true);
-  if (A.ot.poz >= A.liste.length) { durumYaz("Sure bitti, maşallah! 🌙", ""); oturumBitir(); return; }
-  durumYaz(r.kayip ? "Takip edemedim: kaldığın kelimeye dokun" : "Dinliyorum… " + (x.a + 1) + ". ayet", metin);
+  if (A.ot.poz >= A.liste.length) {
+    if (A.no < 114 && $("mik").classList.contains("on")) { oturumBitir(true); toast(SURELER[A.no - 1][0] + " bitti, " + SURELER[A.no][0] + " suresine geçildi"); dinleAc(A.no + 1, 1, true); }
+    else { durumYaz(A.no === 114 ? "Hatim bitti, maşallah! 🌙" : "Sure bitti, maşallah! 🌙", ""); dur(); oturumBitir(); }
+    return;
+  }
+  durumYaz(r.kayip ? "Takip edemedim: kaldığın kelimeye dokun" : "Dinliyorum… " + (x.a + 1) + ". ayet · sayfa " + sayfaNo(A.no, Math.max(1, x.a + 1)), metin);
 }
 
 function baslat() {
@@ -732,35 +848,51 @@ function dur() {
 $("mik").onclick = () => dinliyor ? dur() : baslat();
 $("d-bitir").onclick = () => { dur(); oturumBitir(); };
 
-function oturumBitir() {
-  if (!A || !A.ot.kelime) return;
+// Okunan kelimelerden sayfa hesabı: her kelime, ayetinin ve sayfasının küçük bir payı
+function okunanSayfa(liste, no, bas, son) {
+  const ayetKelime = {}; liste.forEach((x) => { if (x.a >= 0) ayetKelime[x.a] = (ayetKelime[x.a] || 0) + 1; });
+  let t = 0;
+  for (let i = bas; i < son; i++) { const x = liste[i]; if (x.a < 0) continue; t += 1 / ayetKelime[x.a] / sayfaAyetSayisi(sayfaNo(no, x.a + 1)); }
+  return t;
+}
+let birikim = null; // sure geçişlerinde tek oturum gibi toplanır
+function oturumBitir(sessiz) {
+  if (!A || !A.ot.kelime) { if (!sessiz && birikim) ozetGoster(); return; }
   const ot = A.ot, say = {};
   ot.hatalar.forEach((h) => say[h.tur] = (say[h.tur] || 0) + 1);
-  const ciddi = CIDDI.reduce((a, t) => a + (say[t] || 0), 0);
   const kapsanan = Math.max(0, ot.poz - A.basPoz);
-  const dogruluk = Math.round(ot.dogru / Math.max(1, ot.dogru + ciddi) * 100);
   const sn = Math.round((Date.now() - A.bas) / 1000);
-  const bas = SURELER[A.no - 1][2], son = A.no < 114 ? SURELER[A.no][2] : TOPLAM_SAYFA + 1;
-  const sayfa = Math.round(kapsanan / A.liste.length * Math.max(1, son - bas));
   D.oturumlar.push({ t: A.bas, s: A.no, k: kapsanan, d: ot.dogru, h: say, sn });
   if (D.oturumlar.length > 500) D.oturumlar.splice(0, D.oturumlar.length - 500);
   kaydet();
-  const satir = Object.keys(TURLER).filter((t) => say[t]).map((t) => `<div class="hbar"><span class="ad">${TURLER[t]}</span><b style="width:auto">${say[t]}</b></div>`).join("");
-  $("ozet-ic").innerHTML = `<div class="stats" style="margin-bottom:10px">
-      <div class="stat"><b>%${dogruluk}</b><span>doğruluk</span></div>
-      <div class="stat"><b>${kapsanan}</b><span>kelime</span></div>
-      <div class="stat"><b>${Math.max(1, Math.round(sn / 60))}</b><span>dakika</span></div></div>
-    <b>${SURELER[A.no - 1][0]}</b> suresi
-    ${satir || '<div class="tavsiye">Hiç hata yakalanmadı, maşallah! 🌱</div>'}`;
-  $("ozet-ekle").style.display = sayfa >= 1 ? "" : "none";
-  $("ozet-ekle").textContent = "Bugünkü okumama ≈" + sayfa + " sayfa ekle";
-  $("ozet-ekle").onclick = () => { $("ozet").style.display = "none"; oku(sayfa); };
-  $("ozet").style.display = "grid";
+  birikim = birikim || { k: 0, d: 0, h: {}, sn: 0, sayfa: 0, sureler: [] };
+  birikim.k += kapsanan; birikim.d += ot.dogru; birikim.sn += sn;
+  birikim.sayfa += okunanSayfa(A.liste, A.no, A.basPoz, Math.min(ot.poz, A.liste.length));
+  Object.keys(say).forEach((t) => birikim.h[t] = (birikim.h[t] || 0) + say[t]);
+  if (!birikim.sureler.includes(A.no)) birikim.sureler.push(A.no);
   // Yeni oturum aynı yerden sürebilir
   A.ot = new Takip.Oturum(A.liste, Math.min(ot.poz, A.liste.length), D.dinle.has);
-  A.ot.durum = ot.durum; A.basPoz = A.ot.poz; A.bas = 0;
-  $("d-bitir").style.display = "none";
+  A.ot.durum = ot.durum; A.basPoz = A.ot.poz; A.bas = sessiz ? Date.now() : 0;
+  if (!sessiz) ozetGoster();
   raporCiz();
+}
+function ozetGoster() {
+  const b = birikim; birikim = null; if (!b) return;
+  const ciddi = CIDDI.reduce((a, t) => a + (b.h[t] || 0), 0);
+  const dogruluk = Math.round(b.d / Math.max(1, b.d + ciddi) * 100);
+  const sayfa = Math.round(b.sayfa);
+  const satir = Object.keys(TURLER).filter((t) => b.h[t]).map((t) => `<div class="hbar"><span class="ad">${TURLER[t]}</span><b style="width:auto">${b.h[t]}</b></div>`).join("");
+  $("ozet-ic").innerHTML = `<div class="stats" style="margin-bottom:10px">
+      <div class="stat"><b>%${dogruluk}</b><span>doğruluk</span></div>
+      <div class="stat"><b>${b.sayfa < 1 ? b.sayfa.toFixed(1).replace(".", ",") : sayfa}</b><span>sayfa</span></div>
+      <div class="stat"><b>${Math.max(1, Math.round(b.sn / 60))}</b><span>dakika</span></div></div>
+    <b>${b.sureler.map((n) => SURELER[n - 1][0]).join(", ")}</b> · ${b.k} kelime
+    ${satir || '<div class="tavsiye">Hiç hata yakalanmadı, maşallah! 🌱</div>'}`;
+  $("ozet-ekle").style.display = sayfa >= 1 ? "" : "none";
+  $("ozet-ekle").textContent = "Bugünkü okumama " + (Math.abs(b.sayfa - sayfa) > 0.05 ? "≈" : "") + sayfa + " sayfa ekle";
+  $("ozet-ekle").onclick = () => { $("ozet").style.display = "none"; oku(sayfa); };
+  $("ozet").style.display = "grid";
+  $("d-bitir").style.display = "none";
 }
 $("ozet-k").onclick = () => $("ozet").style.display = "none";
 
