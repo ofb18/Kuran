@@ -251,19 +251,12 @@
     <button class="btn" id="b-oku" style="width:100%;margin-top:14px">🎙️ Kaldığın yerden oku</button>
   </div>
 
-  <div class="stats">
-    <div class="stat"><b id="st-seri">0</b><span>🔥 gün serisi</span></div>
-    <div class="stat"><b id="st-hafta">0</b><span>bu hafta sayfa</span></div>
-    <div class="stat"><b id="st-hatim">0</b><span>hatim</span></div>
-  </div>
-
-  <div class="card" id="hedef-kart" style="margin-top:12px;cursor:pointer"></div>
-
   <div class="card" style="margin-top:12px">
-    <div class="row" style="justify-content:space-between"><span class="sub">Bu hatim</span><span class="sub" id="hatim-gun"></span></div>
+    <div class="row" style="justify-content:space-between"><span class="sub">Hedef</span><span class="sub" id="hatim-gun"></span></div>
+    <div id="hedef-kart"></div>
     <div class="ibre"><span>Hedef</span><div><i id="bar-hedef"></i></div><b id="bar-hedef-d"></b></div>
     <div class="ibre"><span>Gerçek</span><div><i id="bar"></i></div><b id="bar-d"></b></div>
-    <div id="tahmin" style="font-size:15px"></div>
+    <div id="tahmin" class="sub"></div>
   </div>
 
   <div class="card" style="margin-top:12px">
@@ -283,6 +276,7 @@
     <button class="btn2" id="p-onceki">Önceki ▶</button>
   </div>
   <div class="card" style="margin-top:14px">
+    <div hidden><!-- yer seçimi Kur'an sekmesinden yapılır -->
     <div class="row">
       <select id="d-sure" style="flex:1;min-width:0"></select>
       <input id="d-ayet" type="number" inputmode="numeric" min="1" value="1" style="width:84px;flex:none" aria-label="Başlangıç ayeti">
@@ -292,6 +286,7 @@
       <button class="btn2" id="d-sonraki" style="flex:none;padding:10px 14px" aria-label="Sonraki sayfa">◀</button>
       <input id="d-sayfa" type="number" inputmode="numeric" min="1" max="604" style="text-align:center" aria-label="Sayfa">
       <button class="btn2" id="d-onceki" style="flex:none;padding:10px 14px" aria-label="Önceki sayfa">▶</button>
+    </div>
     </div>
     <div class="ayar-satir">
       <button class="chip" id="o-gizle">🙈 Ezber modu</button>
@@ -317,7 +312,7 @@
 <!-- HATİM -->
 <section id="s-hatim">
   <div class="row" style="justify-content:space-between;align-items:center"><h1 style="margin:0">Hatimler</h1><button class="btn" id="hatim-yeni" style="flex:none;padding:10px 14px">＋ Yeni hatim aç</button></div>
-  <div class="sub" style="margin-top:6px">Okuduğun hatme dokun: Bugün ekranı ve "Kaldığın yerden oku" o hatmi takip eder. Kur'an sekmesinden açtığın sureler hiçbir hatmi etkilemez.</div>
+  <div class="sub" style="margin-top:6px">Dokunduğun hatim seçilir, Bugün ekranı onu gösterir.</div>
   <ul class="hatim-liste" id="hatim-liste"></ul>
   <div id="grup-detay" style="display:none"></div>
   <div id="hatim-detay">
@@ -326,6 +321,11 @@
   <h2>Cüzler</h2>
   <div class="cuz" id="cuz"></div>
   <div class="sub" style="margin-top:8px">Koyu cüzler bu hatimde okundu. Kaldığın yer, okudukça ve Bugün ekranındaki Son 10 gün listesinden sayfa seçince ilerler.</div>
+  <h2>Okuma geçmişi</h2>
+  <div class="card">
+    <div id="hedef-ozet"></div>
+    <ul class="gunler" id="gunler"></ul>
+  </div>
   <h2>Bu hatmin ayarları</h2>
   <div class="card">
     <label class="sub" for="hatim-ad">Hatmin adı</label>
@@ -434,17 +434,10 @@
     </dl>
   </details>
 
-  <div class="card" style="margin-top:14px">
-    <div class="row" style="justify-content:space-between"><b>Son 30 gün</b><span class="sub" id="ay-toplam"></span></div>
-    <div class="bars" id="bars" style="margin-top:12px"></div>
-  </div>
-  <h2 id="hedef-baslik">Hedef takibi</h2>
-  <div class="card">
-    <div id="hedef-ozet"></div>
-    <ul class="gunler" id="gunler"></ul>
-  </div>
-  <h2>Hata raporu</h2>
-  <div class="card" id="rapor"></div>
+  <details class="tecvid">
+    <summary><b>📋 Hata raporu</b><span class="sub">Sesli okumada en çok nerede takıldığın</span></summary>
+    <div id="rapor" style="padding-bottom:12px"></div>
+  </details>
   <h2>Hesap</h2>
   <div class="card" id="hesap">
     <div id="h-yok">
@@ -482,7 +475,7 @@
       </select>
     </div>
     <label class="row" style="margin-top:14px;gap:10px;cursor:pointer"><input type="checkbox" id="yazi-sade" style="width:22px;height:22px;flex:none">
-      <span><b>Türk mushafı yazımı</b><br><span class="sub">كِتَابٌ · اللّٰهِ · الَّذٖينَ · بِهٖ gibi; kapalıysa Medine mushafı yazımı</span></span></label>
+      <span><b>Türk mushafı yazımı</b><br><span class="sub">Kapalıysa Medine mushafı yazımı gösterilir</span></span></label>
     <label class="sub" for="yazi-boy" style="display:block;margin-top:14px">Yazı boyutu: <b id="yazi-boy-d"></b></label>
     <input id="yazi-boy" type="range" min="20" max="48" step="2" style="width:100%;margin-top:6px">
     <div class="ar" id="yazi-ornek" style="text-align:center;margin-top:10px;line-height:2">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
@@ -505,7 +498,7 @@
 <nav>
   <button data-s="bugun" class="on"><span>📖</span>Bugün</button>
   <button data-s="dinle" hidden><span>🎙️</span>Dinle</button>
-  <button data-s="hatim"><span>🕋</span>Hatim</button>
+  <button data-s="hatim"><span>🕋</span>Hatimler</button>
   <button data-s="sure"><span>📜</span>Kur'an</button>
   <button data-s="ayar"><span>⚙️</span>Ayarlar</button>
 </nav>
@@ -866,16 +859,13 @@ function ciz() {
   $("b-hatim-ad").textContent = (D.hatimListesi.length > 1 ? aktifHatim().ad + " · " : "") + "Kaldığın yer";
   const ayetYeri = D.dinle && D.dinle.sure && sayfaNo(D.dinle.sure, D.dinle.ayet || 1) === siradaki ? D.dinle : null;
   $("konum").innerHTML = ayetYeri
-    ? "<b>" + SURELER[ayetYeri.sure - 1][0] + " " + (ayetYeri.ayet || 1) + ". ayet</b> · " + (ci + 1) + ". cüz <span class=\"sub\">›</span>"
-    : "<b>" + SURELER[si][0] + "</b> suresi · " + (ci + 1) + ". cüz <span class=\"sub\">›</span>";
+    ? "<b>" + SURELER[ayetYeri.sure - 1][0] + " " + (ayetYeri.ayet || 1) + ". ayet</b> · " + (ci + 1) + ". cüz"
+    : "<b>" + SURELER[si][0] + "</b> suresi · " + (ci + 1) + ". cüz";
   const oran = Math.min(1, bugunOkunan / D.hedef), r = 40, c = 2 * Math.PI * r;
   $("ring").innerHTML = `<svg width="92" height="92"><circle cx="46" cy="46" r="${r}" fill="none" stroke="var(--line)" stroke-width="9"/>
     <circle cx="46" cy="46" r="${r}" fill="none" stroke="${oran >= 1 ? "var(--gold)" : "var(--main)"}" stroke-width="9" stroke-linecap="round"
     stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - oran)}"/></svg>
     <b><span>${bugunOkunan}/${D.hedef}<small>${oran >= 1 ? "tamam ✓" : "bugün"}</small></span></b>`;
-  $("st-seri").textContent = seri();
-  $("st-hafta").textContent = sonGunler(7).reduce((a, k) => a + (D.gunluk[k] || 0), 0);
-  $("st-hatim").textContent = D.hatimler.length;
   const hg = hedefGunleri();
   // Hedef ve gerçek ibresi: hedefe göre bugün sonunda nerede olman gerektiği / nerede olduğun
   const gercek = hg.satir.length ? Math.max(0, Math.min(TOPLAM_SAYFA, hg.basSayfa - 1 + hg.okunan)) : s;
@@ -888,14 +878,10 @@ function ciz() {
   $("hatim-gun").innerHTML = hg.satir.length ? `<b>${Math.min(hg.satir.length, toplamGun)}.</b> gün / ${toplamGun} gün` : `${toplamGun} günlük plan`;
   $("hedef-kart").innerHTML = !hg.satir.length
     ? `<div class="sub">Hedef ${tarihYaz(hg.bas)} günü başlıyor.</div>`
-    : `<div class="row" style="justify-content:space-between;align-items:baseline">
-        <div><div class="sub">${tarihYaz(hg.bas)} tarihinden beri · ${hg.satir.length}. gün</div>
-        <b class="${hg.fark < 0 ? "hedef-geri" : "hedef-ileri"}" style="font-size:20px">${hg.fark < 0 ? -hg.fark + " sayfa geridesin" : hg.fark > 0 ? hg.fark + " sayfa ileridesin" : "Tam hedeftesin ✓"}</b></div>
-        <span class="sub">›</span></div>
-      <div class="sub" style="margin-top:4px">Kaldığın yer: sayfa ${hg.siradaki}${D.dinle && D.dinle.sure && sayfaNo(D.dinle.sure, D.dinle.ayet || 1) === hg.siradaki ? " (" + SURELER[D.dinle.sure - 1][0] + " " + (D.dinle.ayet || 1) + ")" : ""} · bugün sonunda ${hg.hedefSayfa}. sayfayı bitirmiş olman gerekiyor</div>`;
+    : `<b class="${hg.fark < 0 ? "hedef-geri" : "hedef-ileri"}" style="font-size:20px">${hg.fark < 0 ? -hg.fark + " sayfa geridesin" : hg.fark > 0 ? hg.fark + " sayfa ileridesin" : "Tam hedeftesin ✓"}</b>
+      <div class="sub" style="margin:2px 0 6px">Bugün sonunda ${hg.hedefSayfa}. sayfayı bitirmiş olman gerekiyor${seri() > 1 ? " · 🔥 " + seri() + " gündür okuyorsun" : ""}</div>`;
   const kalan = TOPLAM_SAYFA - s, gun = Math.ceil(kalan / D.hedef);
-  $("tahmin").innerHTML = `%${Math.round(s / TOPLAM_SAYFA * 100)} · <b>${kalan}</b> sayfa kaldı.<br>
-    <span class="sub">Günde ${D.hedef} sayfayla hatim: <b>${tarihYaz(gunAnahtari(gunEkle(new Date(), gun - (bugunOkunan >= D.hedef ? 0 : 1))))}</b> (${gun} gün)</span>`;
+  $("tahmin").innerHTML = `${kalan} sayfa kaldı · günde ${D.hedef} sayfayla hatim <b>${tarihYaz(gunAnahtari(gunEkle(new Date(), gun - (bugunOkunan >= D.hedef ? 0 : 1))))}</b>`;
 
   // Son 10 gün: her gün hedefe göre eksik/fazla (başlama gününden önceki günler gösterilmez)
   const on = hg.satir.slice(-10).reverse();
@@ -925,7 +911,7 @@ function ciz() {
   }).join("");
   $("hatim-baslik").textContent = aktifHatim().ad;
   if (document.activeElement !== $("hatim-ad")) $("hatim-ad").value = aktifHatim().ad;
-  $("hatim-ozet").textContent = tarihYaz(D.baslangic) + " tarihinde başladı · " + s + "/" + TOPLAM_SAYFA + " sayfa";
+  $("hatim-ozet").textContent = tarihYaz(D.hedefBas || D.baslangic) + " tarihinde başladı · " + s + "/" + TOPLAM_SAYFA + " sayfa okundu";
   $("cuz").innerHTML = CUZLER.map((b, i) => {
     const son = i < 29 ? CUZLER[i + 1] - 1 : TOPLAM_SAYFA, boy = son - b + 1;
     const okunan = Math.max(0, Math.min(boy, s - b + 1));
@@ -941,22 +927,12 @@ function ciz() {
   sureCiz(); sayfaCiz();
   raporCiz();
 
-  // Geçmiş
-  const gunler = sonGunler(30), maks = Math.max(D.hedef, ...gunler.map((k) => D.gunluk[k] || 0));
-  $("bars").innerHTML = gunler.map((k) => {
-    const v = D.gunluk[k] || 0;
-    return `<div class="${v ? "" : "bos"} ${k === bugun() ? "bugun" : ""}" style="height:${v / maks * 100}%" title="${tarihYaz(k)}: ${v} sayfa"></div>`;
-  }).join("");
-  const top = gunler.reduce((a, k) => a + (D.gunluk[k] || 0), 0);
-  $("ay-toplam").textContent = top + " sayfa · " + gunler.filter((k) => D.gunluk[k]).length + " gün";
   if (document.activeElement !== $("hedef")) $("hedef").value = D.hedef;
   yaziUygula();
   if (document.activeElement !== $("hedef-bas")) { $("hedef-bas").value = hg.bas; $("hedef-bas").max = bugun(); }
   if (document.activeElement !== $("hedef-bas-sayfa")) $("hedef-bas-sayfa").value = hg.basSayfa;
   $("hedef-ozet").innerHTML = hg.satir.length
-    ? `<b class="${hg.fark < 0 ? "hedef-geri" : "hedef-ileri"}">${hg.fark < 0 ? -hg.fark + " sayfa gerideyiz" : hg.fark > 0 ? hg.fark + " sayfa ilerideyiz" : "Tam hedefteyiz ✓"}</b>
-       <div class="sub">${tarihYaz(hg.bas)} tarihinden beri ${hg.satir.length} gün · ${hg.basSayfa}. sayfadan başlandı · günde ${D.hedef} sayfa · ${String(hg.okunan).replace(".", ",")} / ${hg.beklenen} sayfa okundu</div>
-       <div class="sub" style="margin-top:6px">Aşağıda her günün kaydedilen okuması ve hedefe göre farkı:</div>`
+    ? `<div class="sub">${hg.satir.length} gün · ${String(hg.okunan).replace(".", ",")} / ${hg.beklenen} sayfa okundu · her günün okuması ve hedefe göre farkı</div>`
     : `<div class="sub">Başlama günü henüz gelmedi.</div>`;
   $("gunler").innerHTML = hg.satir.slice().reverse().map((g) => `<li>
       <span>${tarihYaz(g.k)}${g.k === bugun() ? ' <span class="sub">· bugün</span>' : ""}</span>
@@ -1075,14 +1051,12 @@ function sayfayaGit(p) {
   b.scrollIntoView({ block: "center" }); b.classList.remove("parla"); void b.offsetWidth; b.classList.add("parla");
 }
 $("f-sayfa").onsubmit = (e) => { e.preventDefault(); const p = parseInt($("ara-sayfa").value, 10); if (p >= 1 && p <= TOPLAM_SAYFA) { $("ara-sayfa").blur(); sayfayaGit(p); } };
-$("konum").style.cursor = $("sayfa").parentNode.style.cursor = "pointer";
 const kaldiginYeriAc = () => {
   serbestOkuma = false;
   const p = Math.min(D.sayfa + 1, TOPLAM_SAYFA), d = D.dinle;
   const [su, ay] = d.sure && sayfaNo(d.sure, d.ayet || 1) === p ? [d.sure, d.ayet || 1] : SAYFALAR[p - 1];
   sekme("dinle"); dinleAc(su, ay);
 };
-$("sayfa").parentNode.onclick = $("konum").onclick = kaldiginYeriAc;
 
 // Bugün: kaldığın yerden sesli oku (aynı sayfadaysa ayetinden, değilse sayfa başından)
 $("b-oku").onclick = kaldiginYeriAc;
@@ -1120,7 +1094,6 @@ $("yazi-sade").onchange = () => { D.yazi = { ...(D.yazi || {}), sade: $("yazi-sa
 $("hedef-bas-sayfa").onchange = () => { const v = parseInt($("hedef-bas-sayfa").value, 10); if (v >= 1 && v <= TOPLAM_SAYFA) { D.hedefBasSayfa = v; D.okumaZaman = Date.now(); kaydet(); } ciz(); };
 $("hedef-bas").onchange = () => { const v = $("hedef-bas").value; if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= bugun()) { D.hedefBas = v; D.okumaZaman = Date.now(); kaydet(); } ciz(); };
 $("on-gun").onclick = (e) => { const li = e.target.closest("li[data-k]"); if (li) sayfaSec(li.dataset.k); };
-$("hedef-kart").onclick = () => { sekme("ayar"); setTimeout(() => $("hedef-baslik").scrollIntoView({ behavior: "smooth" }), 50); };
 $("hedef").onchange = () => { const v = parseInt($("hedef").value, 10); if (v >= 1 && v <= TOPLAM_SAYFA) { D.hedef = v; D.okumaZaman = Date.now(); kaydet(); } ciz(); };
 $("hatim-yeni").onclick = yeniHatimSheet;
 $("hatim-liste").onclick = (e) => {
