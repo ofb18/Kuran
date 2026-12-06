@@ -43,11 +43,9 @@
   .ring { flex: none; width: 92px; height: 92px; position: relative; }
   .ring svg { transform: rotate(-90deg); }
   .ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 17px; }
-  .ring b small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; text-align: center; }
+  .ring b span { display: block; text-align: center; line-height: 1.15; max-width: 70px; }
+  .ring b small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; text-align: center; white-space: nowrap; }
   .big { font-size: 34px; font-weight: 700; line-height: 1.1; }
-  .plus { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
-  .plus button { background: var(--main); color: #fff; font-size: 18px; font-weight: 700; padding: 14px 0; }
-  .plus button:active { background: var(--main-d); }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; }
   .stat b { display: block; font-size: 22px; }
@@ -200,14 +198,6 @@
       </div>
     </div>
     <button class="btn" id="b-oku" style="width:100%;margin-top:14px">🎙️ Kaldığın yerden oku</button>
-    <div class="sub" style="margin-top:14px">Bugün kaç sayfa okudun?</div>
-    <div class="plus">
-      <button data-n="1">+1</button><button data-n="2">+2</button><button data-n="5">+5</button><button data-n="20">+1 cüz</button>
-    </div>
-    <form class="row" id="f-kadar" style="margin-top:10px">
-      <input id="i-kadar" type="number" inputmode="numeric" min="1" max="604" placeholder="Okuduğun son sayfa">
-      <button class="btn2" style="flex:none">Kaydet</button>
-    </form>
   </div>
 
   <div class="stats">
@@ -553,7 +543,7 @@ function ciz() {
   $("ring").innerHTML = `<svg width="92" height="92"><circle cx="46" cy="46" r="${r}" fill="none" stroke="var(--line)" stroke-width="9"/>
     <circle cx="46" cy="46" r="${r}" fill="none" stroke="${oran >= 1 ? "var(--gold)" : "var(--main)"}" stroke-width="9" stroke-linecap="round"
     stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - oran)}"/></svg>
-    <b><span>${bugunOkunan}/${D.hedef}<small>${oran >= 1 ? "hedef tamam ✓" : "bugün"}</small></span></b>`;
+    <b><span>${bugunOkunan}/${D.hedef}<small>${oran >= 1 ? "tamam ✓" : "bugün"}</small></span></b>`;
   $("st-seri").textContent = seri();
   $("st-hafta").textContent = sonGunler(7).reduce((a, k) => a + (D.gunluk[k] || 0), 0);
   $("st-hatim").textContent = D.hatimler.length;
@@ -749,15 +739,6 @@ $("b-oku").onclick = () => {
 };
 
 // ---------- Olaylar ----------
-document.querySelectorAll(".plus button").forEach((b) => b.onclick = () => oku(+b.dataset.n));
-$("f-kadar").onsubmit = (e) => {
-  e.preventDefault();
-  const p = parseInt($("i-kadar").value, 10);
-  if (!(p >= 1 && p <= TOPLAM_SAYFA)) return;
-  $("i-kadar").value = ""; $("i-kadar").blur();
-  if (p > D.sayfa) oku(p - D.sayfa);
-  else if (confirm(p + ". sayfa şu anki yerinin gerisinde. Yer imini oraya taşıyayım mı? (okuma sayılmaz)")) yerDegistir(p + 1, "Yer imi " + (p + 1) + ". sayfaya taşındı");
-};
 $("cuz").onclick = (e) => { // sadece bilgi: kaldığın yeri değiştirmez
   const d = e.target.closest("[data-c]"); if (!d) return;
   const i = +d.dataset.c, b = CUZLER[i], son = i < 29 ? CUZLER[i + 1] - 1 : TOPLAM_SAYFA;
