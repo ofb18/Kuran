@@ -84,7 +84,20 @@
   .gunler .ok { color: var(--main); } .gunler .eksik { color: var(--danger); }
   .gunler .fark { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
   .gunler .fark.ileri { color: var(--main); } .gunler .fark.geri { color: var(--danger); }
+  .ibre { display: grid; grid-template-columns: 52px 1fr 64px; gap: 8px; align-items: center; margin: 8px 0; font-size: 13px; }
+  .ibre > span { color: var(--muted); }
+  .ibre > div { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .ibre i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--main); transition: width .4s; }
+  .ibre #bar-hedef { background: var(--gold); opacity: .75; }
+  .ibre b { text-align: right; font-variant-numeric: tabular-nums; }
   .on-gun li { grid-template-columns: 92px 1fr 54px; }
+  .on-gun li.secilir { cursor: pointer; }
+  .on-gun li.secilir .gun-ad::after { content: "sayfa seç ›"; color: var(--main); font-weight: 600; font-size: 11px; margin-top: 2px; }
+  .sayfa-sec { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 12px; max-height: 46vh; overflow-y: auto; }
+  .sayfa-sec button { padding: 10px 0; font-size: 15px; font-weight: 600; border-radius: 10px; background: var(--soft); color: var(--main-d); border: 1px solid transparent; }
+  .sayfa-sec button.okundu { background: var(--line); color: var(--muted); }
+  .sayfa-sec button.bu-gun { background: var(--main); color: #fff; }
+  .sayfa-sec button:disabled { cursor: default; opacity: .9; }
   .on-gun .cubuk { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; position: relative; }
   .on-gun .cubuk i { display: block; height: 100%; background: var(--danger); border-radius: 99px; }
   .on-gun .cubuk i.tam { background: var(--main); }
@@ -209,10 +222,9 @@
   <div class="card" id="hedef-kart" style="margin-top:12px;cursor:pointer"></div>
 
   <div class="card" style="margin-top:12px">
-    <div class="sub">Bu hatim</div>
-    <div style="height:10px;background:var(--line);border-radius:99px;margin:8px 0;overflow:hidden">
-      <div id="bar" style="height:100%;background:var(--main);width:0"></div>
-    </div>
+    <div class="row" style="justify-content:space-between"><span class="sub">Bu hatim</span><span class="sub" id="hatim-gun"></span></div>
+    <div class="ibre"><span>Hedef</span><div><i id="bar-hedef"></i></div><b id="bar-hedef-d"></b></div>
+    <div class="ibre"><span>Gerçek</span><div><i id="bar"></i></div><b id="bar-d"></b></div>
     <div id="tahmin" style="font-size:15px"></div>
   </div>
 
@@ -458,18 +470,23 @@ function seri() {
 function sonGunler(n) { const t = new Date(), a = []; for (let i = n - 1; i >= 0; i--) a.push(gunAnahtari(gunEkle(t, -i))); return a; }
 
 // ---------- İşlemler ----------
-function oku(n) {
+// n sayfa okundu: g gününe yazılır (varsayılan bugün); her sayfanın hangi gün okunduğu da tutulur
+function oku(n, g) {
   if (n <= 0) return;
   const once = JSON.stringify(D);
-  const g = bugun();
+  g = g || bugun();
   D.gunluk[g] = (D.gunluk[g] || 0) + n;
-  D.sayfa += n;
+  D.sayfaGun = D.sayfaGun || {};
   let bitti = false;
-  while (D.sayfa >= TOPLAM_SAYFA) {
-    D.sayfa -= TOPLAM_SAYFA;
-    D.hatimler.push({ baslangic: D.baslangic, bitis: g });
-    D.baslangic = g;
-    bitti = true;
+  for (let i = 0; i < n; i++) {
+    D.sayfa++;
+    D.sayfaGun[D.sayfa] = g;
+    if (D.sayfa >= TOPLAM_SAYFA) {
+      D.sayfa = 0; D.sayfaGun = {};
+      D.hatimler.push({ baslangic: D.baslangic, bitis: g });
+      D.baslangic = g;
+      bitti = true;
+    }
   }
   kaydet(); ciz();
   if (bitti) kutla(); else toast("+" + n + " sayfa kaydedildi", once);
@@ -547,8 +564,16 @@ function ciz() {
   $("st-seri").textContent = seri();
   $("st-hafta").textContent = sonGunler(7).reduce((a, k) => a + (D.gunluk[k] || 0), 0);
   $("st-hatim").textContent = D.hatimler.length;
-  $("bar").style.width = (s / TOPLAM_SAYFA * 100) + "%";
   const hg = hedefGunleri();
+  // Hedef ve gerçek ibresi: hedefe göre bugün sonunda nerede olman gerektiği / nerede olduğun
+  const gercek = hg.siradaki ? Math.min(TOPLAM_SAYFA, s + (hg.okunan - Math.floor(hg.okunan))) : s;
+  const hedefYer = hg.satir.length ? Math.min(TOPLAM_SAYFA, hg.basSayfa - 1 + hg.beklenen) : s;
+  $("bar").style.width = (gercek / TOPLAM_SAYFA * 100) + "%";
+  $("bar-hedef").style.width = (hedefYer / TOPLAM_SAYFA * 100) + "%";
+  $("bar-d").textContent = "s. " + Math.round(gercek);
+  $("bar-hedef-d").textContent = "s. " + hedefYer;
+  const toplamGun = Math.ceil((TOPLAM_SAYFA - (hg.basSayfa || 1) + 1) / D.hedef);
+  $("hatim-gun").innerHTML = hg.satir.length ? `<b>${Math.min(hg.satir.length, toplamGun)}.</b> gün / ${toplamGun} gün` : `${toplamGun} günlük plan`;
   $("hedef-kart").innerHTML = !hg.satir.length
     ? `<div class="sub">Hedef ${tarihYaz(hg.bas)} günü başlıyor.</div>`
     : `<div class="row" style="justify-content:space-between;align-items:baseline">
@@ -564,7 +589,8 @@ function ciz() {
   const on = hg.satir.slice(-10).reverse();
   $("on-gun").innerHTML = on.length ? on.map((g) => {
     const f = g.v - D.hedef, gunAdi = g.k === bugun() ? "Bugün" : GUNLER[new Date(g.k + "T12:00").getDay()];
-    return `<li><span class="gun-ad"><b>${gunAdi}</b><small>${kisaTarih(g.k)}</small></span>
+    const secilir = g.k >= gunAnahtari(gunEkle(new Date(), -2));
+    return `<li${secilir ? ` class="secilir" data-k="${g.k}"` : ""}><span class="gun-ad"><b>${gunAdi}</b><small>${kisaTarih(g.k)}</small></span>
       <span><span class="sub">${g.v} / ${D.hedef} sayfa</span><div class="cubuk"><i class="${f >= 0 ? "tam" : ""}" style="width:${Math.min(100, g.v / D.hedef * 100)}%"></i></div></span>
       <span class="fark ${f < 0 ? "geri" : "ileri"}">${f === 0 ? "✓" : farkYaz(f)}</span></li>`;
   }).join("") : `<li class="sub">Başlama günü gelince burada görünecek.</li>`;
@@ -666,7 +692,30 @@ function sheet(baslik, alt, secenekler) {
   secenekler.forEach(([yazi, fn]) => { const b = document.createElement("button"); b.className = "btn2"; b.textContent = yazi; b.onclick = () => { sheetKapat(); fn(); }; $("sheet-d").appendChild(b); });
   $("sheet").style.display = "block"; $("menu-arka").style.display = "block";
 }
-function sheetKapat() { $("sheet").style.display = "none"; $("menu-arka").style.display = "none"; }
+// Son 3 gün: hangi sayfaları okuduğunu seç. Okunmuş sayfalar seçilemez; sıra atlanmaz:
+// bir sayfaya dokununca ondan önceki okunmamış sayfalar da o güne yazılır
+function sayfaSec(g) {
+  const ad = g === bugun() ? "Bugün" : GUNLER[new Date(g + "T12:00").getDay()];
+  $("sheet-b").textContent = ad + " · " + tarihYaz(g);
+  $("sheet-a").textContent = "Okuduğun son sayfaya dokun; öncesindeki okunmamış sayfalar da işaretlenir.";
+  const sg = D.sayfaGun || {}, bas = Math.max(1, D.sayfa - 11), son = Math.min(TOPLAM_SAYFA, D.sayfa + 36);
+  let h = '<div class="sayfa-sec">';
+  for (let p = bas; p <= son; p++) {
+    if (p <= D.sayfa) h += `<button disabled class="${sg[p] === g ? "bu-gun" : "okundu"}" title="${sg[p] ? tarihYaz(sg[p]) : "okundu"}">${p}</button>`;
+    else h += `<button data-p="${p}">${p}</button>`;
+  }
+  h += "</div>";
+  const say = Object.values(sg).filter((x) => x === g).length;
+  h += `<div class="sub" style="text-align:center;margin-top:8px">Bu güne yazılan: <b>${D.gunluk[g] || 0}</b> sayfa${say ? " (renkli olanlar)" : ""} · kaldığın yer: sayfa ${Math.min(D.sayfa + 1, TOPLAM_SAYFA)}</div>`;
+  $("sheet-d").innerHTML = h;
+  $("sheet-d").onclick = (e) => {
+    const b = e.target.closest("button[data-p]"); if (!b) return;
+    const p = +b.dataset.p; sheetKapat(); $("sheet-d").onclick = null;
+    oku(p - D.sayfa, g);
+  };
+  $("sheet").style.display = "block"; $("menu-arka").style.display = "block";
+}
+function sheetKapat() { $("sheet").style.display = "none"; $("menu-arka").style.display = "none"; $("sheet-d").onclick = null; }
 $("sheet-k").onclick = sheetKapat;
 // Kaldığın yeri ayet hassasiyetinde kaydeder (Dinle de buradan açılır)
 function kaldigimYer(su, ay) {
@@ -767,6 +816,7 @@ $("yazi-boy").oninput = () => { D.yazi = { ...(D.yazi || {}), boy: +$("yazi-boy"
 $("yazi-boy").onchange = () => kaydet();
 $("hedef-bas-sayfa").onchange = () => { const v = parseInt($("hedef-bas-sayfa").value, 10); if (v >= 1 && v <= TOPLAM_SAYFA) { D.hedefBasSayfa = v; kaydet(); } ciz(); };
 $("hedef-bas").onchange = () => { const v = $("hedef-bas").value; if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= bugun()) { D.hedefBas = v; kaydet(); } ciz(); };
+$("on-gun").onclick = (e) => { const li = e.target.closest("li[data-k]"); if (li) sayfaSec(li.dataset.k); };
 $("hedef-kart").onclick = () => { sekme("ayar"); setTimeout(() => $("hedef-baslik").scrollIntoView({ behavior: "smooth" }), 50); };
 $("hedef").onchange = () => { const v = parseInt($("hedef").value, 10); if (v >= 1 && v <= TOPLAM_SAYFA) { D.hedef = v; kaydet(); } ciz(); };
 
