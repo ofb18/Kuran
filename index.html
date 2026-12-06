@@ -290,7 +290,7 @@
 <!-- SURELER -->
 <section id="s-sure">
   <h1>Kur'an</h1>
-  <div class="seg"><button id="g-sure" class="on">Sureler</button><button id="g-sayfa">Sayfalar</button><button id="g-cuz">Cüzler</button></div>
+  <div class="seg"><button id="g-sure" class="on">Sureler</button><button id="g-sayfa">Cüzler – Sayfalar</button></div>
   <div id="v-sure">
     <div class="sub" id="ezber-ozet" style="margin-top:10px"></div>
     <input id="ara" type="search" placeholder="Sure ara… (ad veya numara)" style="margin:12px 0">
@@ -301,10 +301,9 @@
       <input id="ara-sayfa" type="number" inputmode="numeric" min="1" max="604" placeholder="Sayfa no (1–604)">
       <button class="btn2" style="flex:none">Git</button>
     </form>
-    <div class="sub">Koyu sayfalar bu hatimde okundu. Sayfaya dokun: kaldığın yer yap ya da sesli oku.</div>
+    <div class="sub">Koyu sayfalar bu hatimde okundu. Sayfaya dokun, okuma ekranında açılsın.</div>
     <div id="sayfalar"></div>
   </div>
-  <div id="v-cuz" style="display:none"><ul id="cuzler" style="margin-top:12px"></ul></div>
 </section>
 
 <!-- GEÇMİŞ / AYARLAR -->
@@ -611,7 +610,7 @@ function ciz() {
   }).join("") : `<li class="sub">Henüz tamamlanan hatim yok. İlk hatmin yolda 🌱</li>`;
 
   // Sureler, sayfalar, cüzler
-  sureCiz(); sayfaCiz(); if (gorunum === "cuz") cuzListeCiz();
+  sureCiz(); sayfaCiz();
   raporCiz();
 
   // Geçmiş
@@ -657,10 +656,10 @@ function sureCiz() {
 let gorunum = "sure";
 function gorunumSec(g) {
   gorunum = g;
-  ["sure", "sayfa", "cuz"].forEach((x) => { $("g-" + x).classList.toggle("on", x === g); $("v-" + x).style.display = x === g ? "" : "none"; });
-  if (g === "sayfa") sayfaCiz(); if (g === "cuz") cuzListeCiz();
+  ["sure", "sayfa"].forEach((x) => { $("g-" + x).classList.toggle("on", x === g); $("v-" + x).style.display = x === g ? "" : "none"; });
+  if (g === "sayfa") sayfaCiz();
 }
-["sure", "sayfa", "cuz"].forEach((x) => $("g-" + x).onclick = () => gorunumSec(x));
+["sure", "sayfa"].forEach((x) => $("g-" + x).onclick = () => gorunumSec(x));
 function sayfaCiz() {
   if (gorunum !== "sayfa") return;
   let h = "";
@@ -676,15 +675,6 @@ function sayfaCiz() {
     h += "</div>";
   }
   $("sayfalar").innerHTML = h;
-}
-function cuzListeCiz() {
-  $("cuzler").innerHTML = CUZLER.map((b, c) => {
-    const son = c < 29 ? CUZLER[c + 1] - 1 : TOPLAM_SAYFA, [su, ay] = SAYFALAR[b - 1];
-    const okunan = Math.max(0, Math.min(son - b + 1, D.sayfa - b + 1));
-    return `<li class="sure" data-c="${c}" style="cursor:pointer"><div class="no">${c + 1}</div>
-      <div class="ad"><b>${c + 1}. Cüz</b><span class="sub">${SURELER[su - 1][0]} ${ay}. ayet · sayfa ${b}–${son}</span></div>
-      <span class="sub">${okunan ? okunan + "/" + (son - b + 1) : ""}</span></li>`;
-  }).join("");
 }
 function sheet(baslik, alt, secenekler) {
   $("sheet-b").textContent = baslik; $("sheet-a").textContent = alt;
@@ -750,11 +740,6 @@ function sureSec(no, ayet) {
 }
 function sayfaMenu(p) { const [su, ay] = SAYFALAR[p - 1]; buradanOku(su, ay); } // dokununca doğrudan o sayfa
 $("sayfalar").onclick = (e) => { const b = e.target.closest("[data-p]"); if (b) sayfaMenu(+b.dataset.p); };
-$("cuzler").onclick = (e) => {
-  const li = e.target.closest("[data-c]"); if (!li) return;
-  const c = +li.dataset.c, [su, ay] = SAYFALAR[CUZLER[c] - 1];
-  buradanOku(su, ay); // cüzün ilk sayfası
-};
 function sayfayaGit(p) {
   sekme("sure"); gorunumSec("sayfa");
   const b = $("sayfalar").querySelector(`[data-p="${p}"]`); if (!b) return;
