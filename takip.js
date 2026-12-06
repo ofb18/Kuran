@@ -101,19 +101,32 @@
   // Bir oturum: duyulanları işler, ilerlemeyi ve hataları tutar
   function Oturum(E, poz, hassasiyet) {
     this.E = E; this.poz = poz || 0; this.T = ESIK[hassasiyet] || ESIK.normal;
-    this.durum = new Array(E.length).fill(0); // 0 bekliyor, 1 doğru, 2 hata (harf/yanlış), 3 atlandı
+    this.durum = new Array(E.length).fill(0); // 0 bekliyor, 1 doğru, 2 hata (harf/yanlış), 3 atlandı, 4 hata sonradan düzeltildi
     this.hatalar = []; this.dogru = 0; this.kelime = 0;
+    this.sonHata = -1; // en son hatalı kelime: okuyucu geri dönüp düzeltirse yakalamak için
   }
   // affet: hoca düzeltirken duyulmayan kelimeler için baştaki atlama/fazlalık hata sayılmaz
   Oturum.prototype.uygula = function (metin, kaydet, affet) {
     const H = String(metin).split(/\s+/).map(sade).filter(Boolean);
     if (!H.length || this.poz >= this.E.length) return { poz: this.poz, yeni: [], kayip: false };
     const E = this.E, T = this.T;
-    let poz = this.poz, ops = hizala(E, poz, H, T);
+    let poz = this.poz;
+    // Hatadan sonra geri dönüş: duyulan ilk kelime son hatalı kelimeye (ya da en fazla 3 öncesine) uyuyorsa
+    // okuyucu düzeltmek için tekrar ediyordur; takibi oraya al, sıradaki kelimeyi bekleme
+    let geri = false;
+    const sh = this.sonHata;
+    if (sh >= 0 && sh < poz && poz - sh <= 4) {
+      const ileri = poz < E.length ? benzer(H[0], E[poz].s) : 0;
+      for (let q = sh; q >= Math.max(0, sh - 3); q--) {
+        const b = benzer(H[0], E[q].s);
+        if (b >= T) { if (!(ileri >= T && ileri >= b)) { geri = true; poz = q; } break; }
+      }
+    }
+    let ops = hizala(E, poz, H, T);
     const kotu = (o) => o.filter((x) => x.op === "I" || (x.op === "M" && x.x < T)).length;
     const yeni = [];
     let kayip = false;
-    if (H.length >= 3 && kotu(ops) > H.length * 0.6) {
+    if (!geri && H.length >= 3 && kotu(ops) > H.length * 0.6) {
       const y = yerBul(E, H, T);
       if (y.puan >= 0.6 && y.p !== poz) {
         if (kaydet && y.p > poz) {
@@ -128,12 +141,13 @@
       } else kayip = true;
     }
     let atlananAyet = null, eslesti = false;
+    const duzeltilen = [];
     for (const o of ops) {
       const j = poz + o.j, e = E[j];
       if (affet && !eslesti && (o.op === "D" || o.op === "I")) continue;
       if (o.op !== "D" && o.op !== "I") eslesti = true;
       if (o.op === "D") {
-        if (e.opt) continue;
+        if (e.opt || this.durum[j] === 1 || this.durum[j] === 4) continue; // zaten okunmuş kelime atlama sayılmaz
         // Bütün ayet atlandıysa tek bir "ayet atlama" yaz
         const ayetiTam = E.every((x, k) => ak(x) !== ak(e) || x.opt || (ops.some((p) => p.op === "D" && poz + p.j === k)));
         if (ayetiTam) { if (atlananAyet !== ak(e)) { atlananAyet = ak(e); yeni.push({ tur: "ayet", i: j, h: "" }); } }
@@ -149,18 +163,24 @@
         yeni.push({ tur: o.x >= 0.4 ? "harf" : "yanlis", i: j, h: H[o.i] });
         if (kaydet) this.durum[j] = 2;
       } else {
-        if (kaydet) { this.durum[j] = 1; if (o.op === "E2") this.durum[j + 1] = 1; }
+        const d = (k) => { if (this.durum[k] === 2 || this.durum[k] === 3) { duzeltilen.push(k); return 4; } return this.durum[k] === 4 ? 4 : 1; };
+        if (kaydet) { this.durum[j] = d(j); if (o.op === "E2") this.durum[j + 1] = d(j + 1); }
+        else if (this.durum[j] === 2 || this.durum[j] === 3) duzeltilen.push(j);
       }
     }
     const son = ops.length ? ops[ops.length - 1] : null;
-    const yeniPoz = son ? poz + son.jj : poz;
+    let yeniPoz = son ? poz + son.jj : poz;
+    if (geri) yeniPoz = Math.max(yeniPoz, this.poz); // düzeltip devam edince kaldığı yerden sürer
     if (kaydet) {
       this.poz = yeniPoz;
+      if (duzeltilen.includes(this.sonHata)) this.sonHata = -1;
+      for (const h of yeni) if (h.tur !== "fazla" && h.tur !== "tekrar") this.sonHata = Math.max(this.sonHata, h.i);
+      for (const k of duzeltilen) { const h = this.hatalar.find((x) => x.i === k && !x.duzeldi); if (h) h.duzeldi = true; }
       this.kelime += H.length;
       this.dogru += ops.filter((o) => o.op === "M2" || o.op === "E2" || (o.op === "M" && o.x >= T)).length;
       this.hatalar.push(...yeni);
     }
-    return { poz: yeniPoz, yeni, kayip };
+    return { poz: yeniPoz, yeni, kayip, duzeltilen };
   };
 
   const api = { sade, benzer, kelimeler, hizala, yerBul, Oturum, ESIK };

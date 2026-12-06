@@ -109,9 +109,10 @@
   .mushaf .k.d1 { color: var(--main); }
   .mushaf .k.d2 { background: #fee2e2; color: var(--danger); }
   .mushaf .k.d3 { background: #ffedd5; color: var(--gold); text-decoration: underline dotted; }
+  .mushaf .k.d4 { background: #dcfce7; color: #15803d; text-decoration: underline wavy #f87171; }
   .mushaf .k.simdi { background: var(--soft); box-shadow: 0 0 0 2px var(--main); }
   .mushaf.gizle .k.d0:not(.simdi) { color: transparent; background: none; border-bottom: 2px dotted var(--line); border-radius: 0; }
-  @media (prefers-color-scheme: dark) { .mushaf .k.d2 { background: #7f1d1d88; color: #fca5a5; } .mushaf .k.d3 { background: #78350f88; color: #fcd34d; } }
+  @media (prefers-color-scheme: dark) { .mushaf .k.d2 { background: #7f1d1d88; color: #fca5a5; } .mushaf .k.d3 { background: #78350f88; color: #fcd34d; } .mushaf .k.d4 { background: #14532d88; color: #86efac; } }
   .besmele { text-align: center; }
   .an { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; font-size: 15px; border: 1.5px solid var(--gold); border-radius: 50%;
     color: var(--gold); margin: 0 4px; font-family: system-ui, sans-serif; vertical-align: middle; line-height: 1; }
@@ -124,6 +125,7 @@
   .uyari { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: var(--danger); color: #fff;
     padding: 8px 16px; border-radius: 12px; font-weight: 600; z-index: 9; display: none; max-width: 92vw; text-align: center; box-shadow: 0 4px 16px #0004; }
   .uyari.sari { background: var(--gold); }
+  .uyari.yesil { background: #16a34a; }
   .ar { font-family: "Amiri Quran", "Noto Naskh Arabic", serif; font-size: 22px; font-weight: 400; direction: rtl; }
   .hbar { display: flex; align-items: center; gap: 8px; margin: 7px 0; font-size: 14px; }
   .hbar .ad { width: 128px; flex: none; }
@@ -913,10 +915,21 @@ function uyar(h) {
   if (D.dinle.duzelt && h.tur !== "ayet") duzelt(h); else bip();
 }
 
+function dogruUyar(x) {
+  $("uyari").innerHTML = "Düzelttin ✓ " + `<span class="ar">${x.t}</span>`;
+  $("uyari").className = "uyari yesil"; $("uyari").style.display = "block";
+  clearTimeout(uyar.t); uyar.t = setTimeout(() => $("uyari").style.display = "none", 1800);
+}
 function isle(metin) {
   const r = A.ot.uygula(metin, true, A.affet); A.affet = false;
   const simdiZaman = Date.now();
   let uyarildi = false;
+  // Hatalı kelimeyi tekrar edip doğru okuduysa: düzeltildi olarak işaretle ve haber ver
+  for (const i of r.duzeltilen || []) {
+    const x = A.liste[i];
+    for (let j = D.hatalar.length - 1; j >= 0; j--) { const h = D.hatalar[j]; if (h.k === x.t && h.s === x.su && h.t >= A.bas && !h.d) { h.d = 1; break; } }
+  }
+  if (r.duzeltilen && r.duzeltilen.length && !r.yeni.some((h) => CIDDI.includes(h.tur))) dogruUyar(A.liste[r.duzeltilen[0]]);
   for (const h of r.yeni) {
     const x = A.liste[h.i];
     D.hatalar.push({ t: simdiZaman, s: x.su, a: Math.max(1, x.a + 1), n: x.a < 0 ? 0 : x.n, k: x.t, h: h.h, tur: h.tur });
