@@ -78,6 +78,21 @@
   .bars div { flex: 1; background: var(--main); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .85; }
   .bars div.bos { background: var(--line); }
   .bars div.bugun { background: var(--gold); }
+  .tecvid { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px; margin-top: 14px; }
+  .tecvid > summary { list-style: none; cursor: pointer; padding: 12px 0; display: flex; flex-direction: column; gap: 2px; }
+  .tecvid > summary::-webkit-details-marker { display: none; }
+  .tecvid > summary b::after { content: " ›"; color: var(--muted); }
+  .tecvid[open] > summary b::after { content: " ⌄"; }
+  .tecvid h3 { font-size: 15px; margin: 14px 0 6px; color: var(--main); }
+  .tecvid p { margin: 0 0 6px; }
+  .tecvid dl { margin: 0 0 8px; }
+  .tecvid dt { font-weight: 700; margin-top: 10px; font-size: 15px; }
+  .tecvid dt i { font-style: normal; font-weight: 500; color: var(--muted); font-size: 13px; }
+  .tecvid dd { margin: 2px 0 0; font-size: 14px; line-height: 1.6; }
+  .tecvid .ar { font-size: 22px; line-height: 1.9; }
+  .tecvid dl.vakif { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 4px 10px; }
+  .tecvid dl.vakif dt { margin: 0; text-align: center; color: var(--gold); font-size: 22px; }
+  .tecvid dl.vakif dd { margin: 0; }
   .gunler { list-style: none; margin: 10px 0 0; padding: 0; }
   .gunler li { display: grid; grid-template-columns: 1fr auto 76px; gap: 10px; align-items: center; padding: 9px 2px; border-top: 1px solid var(--line); font-size: 14px; }
   .gunler li:first-child { border-top: 0; }
@@ -309,7 +324,71 @@
 
 <!-- GEÇMİŞ / AYARLAR -->
 <section id="s-ayar">
-  <h1>Geçmiş</h1>
+  <h1>Ayarlar</h1>
+  <details class="tecvid" id="tecvid">
+    <summary><b>📗 Tecvid kuralları</b><span class="sub">Unuttuğun kurala buradan bak</span></summary>
+
+    <h3>Medler (uzatmalar)</h3>
+    <p class="sub">Med harfleri: <span class="ar">ا</span> (öncesi üstün), <span class="ar">و</span> (öncesi ötre), <span class="ar">ي</span> (öncesi esre). 1 elif ≈ parmağı bir kez kapayıp açma süresi.</p>
+    <dl>
+      <dt>Med-i tabiî <i>1 elif</i></dt><dd>Med harfinden sonra hemze ya da sükûn gelmezse doğal uzatma. <span class="ar">قَالَ · يَقُولُ · قٖيلَ</span></dd>
+      <dt>Med-i muttasıl <i>4 elif</i></dt><dd>Med harfi ile hemze <b>aynı kelimede</b>. <span class="ar">جَٓاءَ · سَوَٓاءٌ · السَّمَٓاءِ</span></dd>
+      <dt>Med-i munfasıl <i>1–4 elif</i></dt><dd>Med harfi kelimenin sonunda, hemze <b>sonraki kelimenin başında</b>. <span class="ar">يَٓا اَيُّهَا · اِنَّٓا اَنْزَلْنَاهُ</span> Türk mushaflarındaki kırmızı <span class="ar">قصر</span> notu, o meddin kısa okunabileceğini hatırlatır.</dd>
+      <dt>Med-i lâzım <i>3–5 elif</i></dt><dd>Med harfinden sonra <b>asıl</b> sükûn ya da şedde. <span class="ar">وَلَا الضَّٓالّٖينَ · الٓمٓ</span></dd>
+      <dt>Med-i ârız <i>1–3 elif</i></dt><dd>Durulunca (vakıf) son harf sakin olur. <span class="ar">الْعَالَمٖينَ · نَسْتَعٖينُ</span> durunca uzatılır.</dd>
+      <dt>Med-i lîn <i>1–3 elif</i></dt><dd>Üstünden sonra sakin <span class="ar">و</span> ya da <span class="ar">ي</span>, durulunca yumuşak uzatılır. <span class="ar">خَوْفٌ · الْبَيْتِ</span></dd>
+      <dt>Med-i ıvaz <i>1 elif</i></dt><dd>Kelime sonundaki üstün tenvinde durulunca tenvin düşer, "a" olarak uzatılır. <span class="ar">عَلٖيمًا</span> → "alîmâ"</dd>
+      <dt>Med-i sıla <i>1 elif</i></dt><dd>İki harekeli harf arasındaki zamir <span class="ar">ه</span> uzatılır (esre-i kâime / ötre-i kâime). <span class="ar">بِهٖ · لَهٗ</span> Sonra hemze gelirse munfasıl gibi okunur.</dd>
+    </dl>
+
+    <h3>Nûn-ı sâkin ve tenvin</h3>
+    <p class="sub">Kelime sonundaki sakin <span class="ar">نْ</span> ya da tenvinden (<span class="ar">ً ٍ ٌ</span>) sonra gelen harfe göre 4 hüküm:</p>
+    <dl>
+      <dt>İzhar</dt><dd>Boğaz harfleri <span class="ar">ء ه ع ح غ خ</span> gelirse nûn açık okunur, genize verilmez. <span class="ar">مَنْ اٰمَنَ · عَذَابٌ عَظٖيمٌ</span></dd>
+      <dt>İdğam-ı me'al-ğunne</dt><dd><span class="ar">ي ن م و</span> (yenmû) gelirse nûn sonraki harfe katılır, genizden okunur. <span class="ar">وَاِنْ يَأْتُوكُمْ · مَنْ يَقُولُ</span></dd>
+      <dt>İdğam-ı bilâ-ğunne</dt><dd><span class="ar">ل ر</span> gelirse genizsiz katılır. <span class="ar">مِنْ رَبِّهِمْ · هُدًى لِلْمُتَّقٖينَ</span></dd>
+      <dt>İklab</dt><dd><span class="ar">ب</span> gelirse nûn <span class="ar">م</span>'ye çevrilir, genizden okunur. <span class="ar">مِنْ بَعْدِ</span> → "mim ba'di" · <span class="ar">سَمٖيعٌ بَصٖيرٌ</span></dd>
+      <dt>İhfa</dt><dd>Kalan 15 harf gelirse nûn gizlenir, genizden okunur. <span class="ar">مِنْ قَبْلُ · اَنْتُمْ · عِنْدِ</span></dd>
+    </dl>
+
+    <h3>Mîm-i sâkin</h3>
+    <dl>
+      <dt>İhfa-i şefevî</dt><dd>Sakin <span class="ar">م</span>'den sonra <span class="ar">ب</span> gelirse dudaklar hafif kapanır, genizden okunur. <span class="ar">تَرْمٖيهِمْ بِحِجَارَةٍ</span></dd>
+      <dt>İdğam-ı misleyn (mîm)</dt><dd>Sakin <span class="ar">م</span>'den sonra <span class="ar">م</span> gelirse katılır, genizden okunur. <span class="ar">لَهُمْ مَا</span></dd>
+      <dt>İzhar-ı şefevî</dt><dd>Diğer harflerde mîm açık okunur, özellikle <span class="ar">و</span> ve <span class="ar">ف</span> öncesinde. <span class="ar">لَهُمْ فٖيهَا · عَلَيْهِمْ وَلَا</span></dd>
+    </dl>
+
+    <h3>İdğamlar (harf harfe katılır)</h3>
+    <dl>
+      <dt>İdğam-ı misleyn</dt><dd>Aynı iki harf, ilki sakin. <span class="ar">اِذْ ذَهَبَ · اضْرِبْ بِعَصَاكَ</span></dd>
+      <dt>İdğam-ı mütecaniseyn</dt><dd>Çıkış yeri aynı harfler: <span class="ar">ت–د–ط</span>, <span class="ar">ذ–ظ–ث</span>, <span class="ar">ب–م</span>. <span class="ar">قَدْ تَبَيَّنَ · اِذْ ظَلَمُوا · ارْكَبْ مَعَنَا</span></dd>
+      <dt>İdğam-ı mütekaribeyn</dt><dd>Çıkış yeri yakın harfler: <span class="ar">ق–ك</span>, <span class="ar">ل–ر</span>. <span class="ar">اَلَمْ نَخْلُقْكُمْ · قُلْ رَبِّ</span></dd>
+    </dl>
+
+    <h3>Diğer kurallar</h3>
+    <dl>
+      <dt>Ğunne</dt><dd>Şeddeli <span class="ar">نّ</span> ve <span class="ar">مّ</span> 1 elif miktarı genizden okunur. <span class="ar">اِنَّ · ثُمَّ</span></dd>
+      <dt>Kalkale</dt><dd><span class="ar">ق ط ب ج د</span> sakin olunca harf sarsılarak okunur; durulunca daha belirgindir. <span class="ar">يَجْعَلُونَ · الْفَلَقِ · اَحَدٌ</span></dd>
+      <dt>Lafzatullah</dt><dd>Öncesi üstün ya da ötreyse kalın okunur: <span class="ar">قَالَ اللّٰهُ</span>. Öncesi esreyse ince okunur: <span class="ar">بِسْمِ اللّٰهِ</span></dd>
+      <dt>Râ</dt><dd>Üstün ya da ötreli <span class="ar">ر</span> kalın (<span class="ar">رَبِّ</span>), esreli ince (<span class="ar">رِجَالٌ</span>). Sakin râ, önceki harfin harekesine göre okunur.</dd>
+      <dt>Lâm-ı tarif</dt><dd><b>Kamerî</b> harflerde <span class="ar">ل</span> okunur: <span class="ar">الْقَمَرُ</span>. <b>Şemsî</b> harflerde okunmaz, sonraki harf şeddeli olur: <span class="ar">الشَّمْسُ</span></dd>
+      <dt>Sekte</dt><dd>Hafs rivayetinde 4 yerde nefes almadan kısa durulur: <span class="ar">عِوَجًا ۜ قَيِّمًا · مَرْقَدِنَا ۜ هٰذَا · مَنْ ۜ رَاقٍ · بَلْ ۜ رَانَ</span></dd>
+    </dl>
+
+    <h3>Durak (vakıf) işaretleri</h3>
+    <dl class="vakif">
+      <dt class="ar">م</dt><dd>Lâzım: durmak gerekir; geçilirse anlam bozulabilir.</dd>
+      <dt class="ar">ط</dt><dd>Mutlak: durmak iyidir.</dd>
+      <dt class="ar">ج</dt><dd>Câiz: durulabilir de geçilebilir de.</dd>
+      <dt class="ar">ز</dt><dd>Mücevvez: geçmek daha iyidir.</dd>
+      <dt class="ar">ص</dt><dd>Murahhas: nefes yetmezse durulabilir.</dd>
+      <dt class="ar">لا</dt><dd>Durulmaz; durulursa geri dönüp birlikte okunur.</dd>
+      <dt class="ar">قلى</dt><dd>Durmak evlâdır.</dd>
+      <dt class="ar">صلى</dt><dd>Geçmek evlâdır.</dd>
+      <dt class="ar">∴ ∴</dt><dd>Muânaka: iki işaretten yalnız birinde durulur.</dd>
+    </dl>
+  </details>
+
   <div class="card" style="margin-top:14px">
     <div class="row" style="justify-content:space-between"><b>Son 30 gün</b><span class="sub" id="ay-toplam"></span></div>
     <div class="bars" id="bars" style="margin-top:12px"></div>
@@ -371,7 +450,7 @@
       </select>
     </div>
     <label class="row" style="margin-top:14px;gap:10px;cursor:pointer"><input type="checkbox" id="yazi-sade" style="width:22px;height:22px;flex:none">
-      <span><b>Sade yazım</b><br><span class="sub">Türk mushafındaki gibi yuvarlak sükûn, düz elif; durak işaretleri gösterilmez</span></span></label>
+      <span><b>Türk mushafı yazımı</b><br><span class="sub">كِتَابٌ · اللّٰهِ · الَّذٖينَ · بِهٖ gibi; kapalıysa Medine mushafı yazımı</span></span></label>
     <label class="sub" for="yazi-boy" style="display:block;margin-top:14px">Yazı boyutu: <b id="yazi-boy-d"></b></label>
     <input id="yazi-boy" type="range" min="20" max="48" step="2" style="width:100%;margin-top:6px">
     <div class="ar" id="yazi-ornek" style="text-align:center;margin-top:10px;line-height:2">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
@@ -396,7 +475,7 @@
   <button data-s="dinle" hidden><span>🎙️</span>Dinle</button>
   <button data-s="hatim"><span>🕋</span>Hatim</button>
   <button data-s="sure"><span>📜</span>Kur'an</button>
-  <button data-s="ayar"><span>📊</span>Geçmiş</button>
+  <button data-s="ayar"><span>⚙️</span>Ayarlar</button>
 </nav>
 
 <div class="toast" id="toast"><span id="toast-m"></span><button id="geri">Geri al</button></div>
@@ -429,6 +508,7 @@
 
 <script src="veri.js"></script>
 <script src="takip.js"></script>
+<script src="yazim.js"></script>
 <script src="bulut.js"></script>
 <script>
 // ---------- Kayıt ----------
@@ -934,14 +1014,8 @@ async function sayfaAc(p, hedef, devam) {
   } else durumYaz("Başlamak için mikrofona dokun", "");
 }
 
-// Sade yazım: Medine mushafının özel işaretlerini Türk mushafında alışılan şekle çevirir
-// (kafa sükûn → yuvarlak sükûn, vasla elifi → düz elif, açık tenvin → normal tenvin, durak ve küçük işaretler kalkar)
-// Açık tenvinler: ٗ (U+0657) üstün, ٞ (U+065E) ötre, ٖ (U+0656) esre tenvinidir
-const SADE_DEGIS = { "ۡ": "ْ", "ٱ": "ا", "ٗ": "ً", "ٞ": "ٌ", "ٖ": "ٍ" };
-function yaz(t) {
-  if (D.yazi && D.yazi.sade === false) return t;
-  return t.replace(/[ۡٱٖٗٞ]/g, (c) => SADE_DEGIS[c]).replace(/[ۖۗۘۙۚۛۜ۞ۭ۟۠ۢ]/g, "");
-}
+// Türk mushafı yazımı (yazim.js); ayarlardan kapatılırsa Medine yazımı gösterilir
+function yaz(t) { return D.yazi && D.yazi.sade === false ? t : turkYaz(t); }
 function mushafCiz() {
   const k = (i, t) => `<span class="k d0" data-i="${i}">${yaz(t)}</span>`;
   const c = cuzBul(A.p);
