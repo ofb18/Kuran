@@ -350,11 +350,12 @@
       <input id="hedef" type="number" inputmode="numeric" min="1" max="604">
     </div>
     <div class="sub" id="hedef-not" style="margin-top:8px"></div>
-    <label class="sub" for="hedef-bas" style="display:block;margin-top:14px">Hedefe başlama günü</label>
+    <label class="sub" for="hedef-bas" style="display:block;margin-top:14px">Hedefe başlama günü ve o gün başladığın sayfa</label>
     <div class="row" style="margin-top:6px">
-      <input id="hedef-bas" type="date">
+      <input id="hedef-bas" type="date" style="flex:2;min-width:0">
+      <input id="hedef-bas-sayfa" type="number" inputmode="numeric" min="1" max="604" aria-label="Başlangıç sayfası" style="flex:1;min-width:0">
     </div>
-    <div class="sub" style="margin-top:8px">Bu günden bugüne her gün için hedef kadar sayfa beklenir; geride ya da ileride olduğun buna göre hesaplanır.</div>
+    <div class="sub" style="margin-top:8px">Başladığın sayfaya her gün hedef kadar sayfa eklenir; bulunduğun sayfa bununla karşılaştırılır.</div>
   </div>
   <div class="card">
     <label class="sub" for="yazi-tipi">Kur'an yazı tipi</label>
@@ -517,7 +518,18 @@ function hedefGunleri() {
     beklenen += D.hedef; okunan += v; fark += v - D.hedef;
     satir.push({ k, v, fark });
   }
-  return { bas, satir, fark, beklenen, okunan };
+  // Asıl geride/ileride hesabı bulunduğun sayfaya göre: kaldığın yeri elle ilerletmek de sayılır
+  const basSayfa = D.hedefBasSayfa || 1, gun = satir.length;
+  const hatimSonra = D.hatimler.filter((h) => h.bitis >= bas).length;
+  // Kaldığın yer ayet düzeyinde: sıradaki sayfanın okunmuş ayetleri de sayfa payı olarak eklenir
+  const siradaki = Math.min(D.sayfa + 1, TOPLAM_SAYFA);
+  let kesir = 0;
+  if (D.dinle && D.dinle.sure && sayfaNo(D.dinle.sure, D.dinle.ayet || 1) === siradaki)
+    kesir = (ayetSira(D.dinle.sure, D.dinle.ayet || 1) - ayetSira(...SAYFALAR[siradaki - 1])) / sayfaAyetSayisi(siradaki);
+  const ilerlemeTam = hatimSonra * TOPLAM_SAYFA + D.sayfa + kesir - (basSayfa - 1);
+  const ilerleme = Math.round(ilerlemeTam * 10) / 10; // başlangıçtan beri okunan sayfa
+  const hedefSayfa = ((basSayfa - 1 + gun * D.hedef - 1) % TOPLAM_SAYFA) + 1; // bugün sonunda bitmiş olması gereken sayfa
+  return { bas, satir, beklenen: gun * D.hedef, okunan: ilerleme, fark: Math.round(ilerlemeTam - gun * D.hedef), basSayfa, hedefSayfa, siradaki };
 }
 const GUNLER = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
 const kisaTarih = (k) => { const [y, m, g] = k.split("-"); return +g + " " + AYLAR[m - 1].slice(0, 3); };
@@ -553,7 +565,7 @@ function ciz() {
         <div><div class="sub">${tarihYaz(hg.bas)} tarihinden beri · ${hg.satir.length}. gün</div>
         <b class="${hg.fark < 0 ? "hedef-geri" : "hedef-ileri"}" style="font-size:20px">${hg.fark < 0 ? -hg.fark + " sayfa geridesin" : hg.fark > 0 ? hg.fark + " sayfa ileridesin" : "Tam hedeftesin ✓"}</b></div>
         <span class="sub">›</span></div>
-      <div class="sub" style="margin-top:4px">Okunan ${hg.okunan} / hedef ${hg.beklenen} sayfa (bugün dahil)</div>`;
+      <div class="sub" style="margin-top:4px">Kaldığın yer: sayfa ${hg.siradaki}${D.dinle && D.dinle.sure && sayfaNo(D.dinle.sure, D.dinle.ayet || 1) === hg.siradaki ? " (" + SURELER[D.dinle.sure - 1][0] + " " + (D.dinle.ayet || 1) + ")" : ""} · bugün sonunda ${hg.hedefSayfa}. sayfayı bitirmiş olman gerekiyor</div>`;
   const kalan = TOPLAM_SAYFA - s, gun = Math.ceil(kalan / D.hedef);
   $("tahmin").innerHTML = `%${Math.round(s / TOPLAM_SAYFA * 100)} · <b>${kalan}</b> sayfa kaldı.<br>
     <span class="sub">Günde ${D.hedef} sayfayla hatim: <b>${tarihYaz(gunAnahtari(gunEkle(new Date(), gun - (bugunOkunan >= D.hedef ? 0 : 1))))}</b> (${gun} gün)</span>`;
@@ -597,14 +609,16 @@ function ciz() {
   if (document.activeElement !== $("hedef")) $("hedef").value = D.hedef;
   yaziUygula();
   if (document.activeElement !== $("hedef-bas")) { $("hedef-bas").value = hg.bas; $("hedef-bas").max = bugun(); }
+  if (document.activeElement !== $("hedef-bas-sayfa")) $("hedef-bas-sayfa").value = hg.basSayfa;
   $("hedef-ozet").innerHTML = hg.satir.length
     ? `<b class="${hg.fark < 0 ? "hedef-geri" : "hedef-ileri"}">${hg.fark < 0 ? -hg.fark + " sayfa gerideyiz" : hg.fark > 0 ? hg.fark + " sayfa ilerideyiz" : "Tam hedefteyiz ✓"}</b>
-       <div class="sub">${tarihYaz(hg.bas)} tarihinden beri ${hg.satir.length} gün · günde ${D.hedef} sayfa · okunan ${hg.okunan} / ${hg.beklenen}</div>`
+       <div class="sub">${tarihYaz(hg.bas)} tarihinden beri ${hg.satir.length} gün · ${hg.basSayfa}. sayfadan başlandı · günde ${D.hedef} sayfa · ${String(hg.okunan).replace(".", ",")} / ${hg.beklenen} sayfa okundu</div>
+       <div class="sub" style="margin-top:6px">Aşağıda her günün kaydedilen okuması ve hedefe göre farkı:</div>`
     : `<div class="sub">Başlama günü henüz gelmedi.</div>`;
   $("gunler").innerHTML = hg.satir.slice().reverse().map((g) => `<li>
       <span>${tarihYaz(g.k)}${g.k === bugun() ? ' <span class="sub">· bugün</span>' : ""}</span>
       <span class="${g.v >= D.hedef ? "ok" : "eksik"}">${g.v}/${D.hedef}${g.v >= D.hedef ? " ✓" : ""}</span>
-      <span class="fark ${g.fark < 0 ? "geri" : "ileri"}">${farkYaz(g.fark)}</span></li>`).join("");
+      <span class="fark ${g.v < D.hedef ? "geri" : "ileri"}">${g.v === D.hedef ? "✓" : farkYaz(g.v - D.hedef)}</span></li>`).join("");
   $("hedef-not").textContent = "Günde " + D.hedef + " sayfa ≈ " + Math.ceil(TOPLAM_SAYFA / D.hedef) + " günde bir hatim. (20 sayfa = 1 cüz → 30 günde hatim)";
 }
 
@@ -770,6 +784,7 @@ function yaziUygula() {
 $("yazi-tipi").onchange = () => { D.yazi = { ...(D.yazi || {}), tip: $("yazi-tipi").value }; kaydet(); yaziUygula(); };
 $("yazi-boy").oninput = () => { D.yazi = { ...(D.yazi || {}), boy: +$("yazi-boy").value }; yaziUygula(); };
 $("yazi-boy").onchange = () => kaydet();
+$("hedef-bas-sayfa").onchange = () => { const v = parseInt($("hedef-bas-sayfa").value, 10); if (v >= 1 && v <= TOPLAM_SAYFA) { D.hedefBasSayfa = v; kaydet(); } ciz(); };
 $("hedef-bas").onchange = () => { const v = $("hedef-bas").value; if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= bugun()) { D.hedefBas = v; kaydet(); } ciz(); };
 $("hedef-kart").onclick = () => { sekme("ayar"); setTimeout(() => $("hedef-baslik").scrollIntoView({ behavior: "smooth" }), 50); };
 $("hedef").onchange = () => { const v = parseInt($("hedef").value, 10); if (v >= 1 && v <= TOPLAM_SAYFA) { D.hedef = v; kaydet(); } ciz(); };
