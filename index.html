@@ -137,6 +137,15 @@
   .menu .ar { font-size: 30px; text-align: center; margin-bottom: 8px; }
   .menu > button, #sheet-d > button { display: block; width: 100%; text-align: left; margin-top: 8px; }
   .dinle-btn { flex: none; background: var(--soft); color: var(--main); width: 40px; height: 40px; border-radius: 50%; font-size: 18px; }
+  .sayfa-bas { display: flex; justify-content: space-between; direction: ltr; font-family: -apple-system, Roboto, sans-serif; font-size: 12px;
+    color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-bottom: 8px; line-height: 1.6; }
+  .arno { font-family: "Amiri Quran", "Noto Naskh Arabic", serif; font-size: 1.25em; font-weight: 400; color: var(--gold); }
+  .sure-bas { direction: ltr; text-align: center; font-family: -apple-system, Roboto, sans-serif; font-size: 14px; font-weight: 700; color: var(--main);
+    background: var(--soft); border-radius: 10px; padding: 4px; margin: 10px 0 4px; line-height: 1.6; }
+  .sayfa-son { text-align: center; font-size: 20px; color: var(--gold); margin-top: 8px; line-height: 1.4; }
+  .sayfa-nav { margin-top: 10px; }
+  .sayfa-nav button { flex: none; padding: 12px 16px; }
+  .sayfa-nav button:disabled { opacity: .4; }
   .sayfa-ayrac { display: block; direction: ltr; text-align: center; font-family: -apple-system, Roboto, sans-serif; font-size: 12px; font-weight: 600;
     color: var(--muted); border-top: 1px dashed var(--line); margin: 12px 0 2px; padding-top: 2px; line-height: 1.6; }
   .seg { display: flex; background: var(--line); border-radius: 12px; padding: 3px; margin: 12px 0 0; }
@@ -146,7 +155,8 @@
   .sgrid button { background: var(--card); border: 1px solid var(--line); color: var(--text); padding: 8px 2px; border-radius: 10px; font-weight: 700; font-size: 15px; line-height: 1.15; }
   .sgrid button small { display: block; font-size: 10px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sgrid button.okundu { background: var(--main); color: #fff; border-color: var(--main); }
-  .sgrid button.okundu small { color: #ccfbf1; }
+  .sgrid button.okundu small, .sgrid button.okundu .arno { color: #ccfbf1; }
+  .sgrid .arno { font-size: 14px; }
   .sgrid button.su { border: 2px solid var(--main); }
   .sgrid button.parla { animation: parla 1.2s 2; }
   @keyframes parla { 50% { box-shadow: 0 0 0 4px var(--gold); } }
@@ -223,6 +233,11 @@
     <div class="sub" id="d-destek" style="margin-top:10px">Ses tanıma internet ister. Hareke ve tecvid hatalarını değil, kelime düzeyindeki hataları yakalar.</div>
   </div>
   <div class="mushaf" id="mushaf"></div>
+  <div class="row sayfa-nav">
+    <button class="btn2" id="p-sonraki">◀ Sonraki</button>
+    <span id="p-no" style="flex:1;text-align:center;font-weight:700"></span>
+    <button class="btn2" id="p-onceki">Önceki ▶</button>
+  </div>
   <div class="mikbar">
     <button class="mik" id="mik" aria-label="Mikrofon">🎙️</button>
     <div style="flex:1;min-width:0">
@@ -530,7 +545,7 @@ function sayfaCiz() {
       const [su, ay] = SAYFALAR[p - 1];
       const yeniSure = SURELER.findIndex((x) => x[2] === p);
       const ad = yeniSure >= 0 ? SURELER[yeniSure][0] : SURELER[su - 1][0] + " " + ay;
-      h += `<button data-p="${p}" class="${p <= D.sayfa ? "okundu" : p === D.sayfa + 1 ? "su" : ""}">${p}<small>${ad}</small></button>`;
+      h += `<button data-p="${p}" class="${p <= D.sayfa ? "okundu" : p === D.sayfa + 1 ? "su" : ""}">${p} <span class="arno">${arRakam(p)}</span><small>${ad}</small></button>`;
     }
     h += "</div>";
   }
@@ -716,49 +731,94 @@ $("o-ses").onclick = () => { D.dinle.ses = !D.dinle.ses; kaydet(); secenekCiz();
 $("o-duzelt").onclick = () => { D.dinle.duzelt = !D.dinle.duzelt; kaydet(); secenekCiz(); toast(D.dinle.duzelt ? "Hata olunca doğrusu okunacak" : "Sadece uyarı verilecek"); };
 $("o-has").onchange = () => { D.dinle.has = $("o-has").value; kaydet(); if (A) A.ot.T = Takip.ESIK[D.dinle.has]; };
 $("d-sure").onchange = () => dinleAc(+$("d-sure").value, 1);
-function sayfaAc(p) { if (p >= 1 && p <= TOPLAM_SAYFA) { const [su, ay] = SAYFALAR[p - 1]; dinleAc(su, ay); } }
-$("d-sayfa").onchange = () => sayfaAc(parseInt($("d-sayfa").value, 10));
-$("d-sonraki").onclick = () => sayfaAc((parseInt($("d-sayfa").value, 10) || 0) + 1);
-$("d-onceki").onclick = () => sayfaAc((parseInt($("d-sayfa").value, 10) || 2) - 1);
-$("d-ayet").onchange = () => { const a = parseInt($("d-ayet").value, 10); if (A && a >= 1 && a <= A.ayetler.length) dinleAc(A.no, a); };
+$("d-sayfa").onchange = () => { const p = parseInt($("d-sayfa").value, 10); if (p >= 1 && p <= TOPLAM_SAYFA && (!A || p !== A.p)) sayfaAc(p); };
+const sayfaGec = (d) => { if (A && A.p + d >= 1 && A.p + d <= TOPLAM_SAYFA) sayfaAc(A.p + d); };
+$("d-sonraki").onclick = $("p-sonraki").onclick = () => sayfaGec(1);
+$("d-onceki").onclick = $("p-onceki").onclick = () => sayfaGec(-1);
+$("d-ayet").onchange = () => { const a = parseInt($("d-ayet").value, 10), su = +$("d-sure").value; if (a >= 1 && a <= SURELER[su - 1][1]) dinleAc(su, a); };
+// Kaydırarak sayfa çevirme (mushaf gibi: sağa kaydır → sonraki sayfa)
+(() => {
+  let x0 = null, y0 = 0;
+  $("mushaf").addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  $("mushaf").addEventListener("touchend", (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) sayfaGec(dx > 0 ? 1 : -1);
+  });
+})();
 
-async function dinleAc(no, ayet, devam) {
-  if (devam) { dinliyor = false; if (rec) { try { rec.abort(); } catch {} rec = null; } } // sure bitti, sonrakine geçiliyor
+const sureMetni = {}; // indirilen sure metinleri (sayfa geçişlerinde yeniden indirilmesin)
+async function sureGetir(su) {
+  if (!sureMetni[su]) sureMetni[su] = await (await fetch("metin/" + p3(su) + ".json")).json();
+  return sureMetni[su];
+}
+// Bir sayfanın kelime listesi: sayfada birden çok sure olabilir
+async function sayfaKur(p) {
+  const [s1, a1] = SAYFALAR[p - 1];
+  let s2, a2;
+  if (p < TOPLAM_SAYFA) { const [ns, na] = SAYFALAR[p]; if (na === 1) { s2 = ns - 1; a2 = SURELER[ns - 2][1]; } else { s2 = ns; a2 = na - 1; } }
+  else { s2 = 114; a2 = 6; }
+  const liste = [], bloklar = [];
+  for (let su = s1; su <= s2; su++) {
+    const v = await sureGetir(su);
+    const bas = su === s1 ? a1 : 1, son = su === s2 ? a2 : v.a.length;
+    const k = Takip.kelimeler(su, v.a);
+    const blok = { su, bas, besmele: [], ayetler: [], meal: v.m };
+    const ekle = (x) => { liste.push({ ...x, su, g: x.a < 0 ? -1 : ayetSira(su, x.a + 1) }); return liste.length - 1; };
+    if (bas === 1) k.liste.filter((x) => x.a === -1).forEach((x) => blok.besmele.push({ t: x.t, i: ekle(x) }));
+    for (let a = bas - 1; a < son; a++) blok.ayetler.push({ a, toks: k.ayetTok[a].map((t) => ({ t: t.t, i: t.i < 0 ? -1 : ekle(k.liste[t.i]) })) });
+    bloklar.push(blok);
+  }
+  return { liste, bloklar };
+}
+
+// Okuma ekranını aç: sure ve ayetten (o ayetin sayfası açılır)
+function dinleAc(no, ayet, devam) {
+  ayet = Math.max(1, Math.min(SURELER[no - 1][1], ayet || 1));
+  return sayfaAc(sayfaNo(no, ayet), { su: no, ay: ayet }, devam);
+}
+async function sayfaAc(p, hedef, devam) {
+  if (devam) { dinliyor = false; if (rec) { try { rec.abort(); } catch {} rec = null; } } // sayfa bitti, sonrakine geçiliyor
   else { if (A && A.ot.kelime) oturumBitir(); dur(); }
-  $("d-sure").value = no;
-  $("mushaf").innerHTML = '<div class="sub" style="direction:ltr">Yükleniyor…</div>';
-  let v; const benim = dinleAc.sira = (dinleAc.sira || 0) + 1; // sadece en son istenen sure açılır
-  try { v = await (await fetch("metin/" + String(no).padStart(3, "0") + ".json")).json(); }
-  catch { $("mushaf").innerHTML = '<div class="sub" style="direction:ltr">Sure metni yüklenemedi. İnternete bağlanıp tekrar dene (bir kez açılan sure sonra internetsiz de açılır).</div>'; A = null; return; }
-  if (benim !== dinleAc.sira) return;
-  ayet = Math.max(1, Math.min(v.a.length, ayet || 1));
-  const { liste, ayetTok } = Takip.kelimeler(no, v.a);
-  let basPoz = ayet === 1 ? 0 : liste.findIndex((x) => x.a === ayet - 1);
-  A = { no, ayetler: v.a, meal: v.m, liste, ayetTok, basPoz, ot: new Takip.Oturum(liste, basPoz, D.dinle.has), bas: 0 };
-  $("d-ayet").max = v.a.length; $("d-ayet").value = ayet;
-  D.dinle.sure = no; D.dinle.ayet = ayet; kaydet();
+  const benim = sayfaAc.sira = (sayfaAc.sira || 0) + 1; // sadece en son istenen sayfa açılır
+  if (!A) $("mushaf").innerHTML = '<div class="sub" style="direction:ltr">Yükleniyor…</div>';
+  let k;
+  try { k = await sayfaKur(p); }
+  catch { if (benim === sayfaAc.sira) { $("mushaf").innerHTML = '<div class="sub" style="direction:ltr">Sayfa yüklenemedi. İnternete bağlanıp tekrar dene (bir kez açılan sayfa sonra internetsiz de açılır).</div>'; A = null; } return; }
+  if (benim !== sayfaAc.sira) return;
+  // Başlangıç kelimesi: istenen ayet (1. ayetse besmelesiyle), yoksa sayfa başı
+  let basPoz = 0;
+  if (hedef) basPoz = Math.max(0, k.liste.findIndex((x) => x.su === hedef.su && (hedef.ay === 1 ? true : x.a === hedef.ay - 1)));
+  A = { p, liste: k.liste, bloklar: k.bloklar, basPoz, ot: new Takip.Oturum(k.liste, basPoz, D.dinle.has), bas: 0 };
+  const x = k.liste[basPoz];
+  D.dinle.sure = x.su; D.dinle.ayet = Math.max(1, x.a + 1); kaydet();
   mushafCiz();
+  window.scrollTo({ top: $("mushaf").getBoundingClientRect().top + scrollY - 70 }); // yeni sayfanın başına
   if (devam && $("mik").classList.contains("on")) {
-    A.bas = Date.now(); dinliyor = true; durumYaz("Dinliyorum… " + SURELER[no - 1][0] + " suresi", ""); dinleBaslat();
+    A.bas = Date.now(); dinliyor = true; durumYaz("Dinliyorum… sayfa " + p, ""); dinleBaslat();
   } else durumYaz("Başlamak için mikrofona dokun", "");
 }
 
 function mushafCiz() {
   const k = (i, t) => `<span class="k d0" data-i="${i}">${t}</span>`;
-  let h = "";
-  const bes = A.liste.filter((x) => x.a === -1);
-  const ayrac = (a) => { const p = sayfaNo(A.no, a + 1); const [su, ay] = SAYFALAR[p - 1]; return su === A.no && ay === a + 1 ? `<span class="sayfa-ayrac">Sayfa ${p}</span>` : ""; };
-  h += ayrac(0);
-  if (bes.length) h += `<div class="besmele">${bes.map((x, i) => k(i, x.t)).join(" ")}</div>`;
-  A.ayetTok.forEach((toks, a) => {
-    if (a) h += ayrac(a);
-    h += toks.map((t) => t.i < 0 ? `<span>${t.t}</span>` : k(t.i, t.t)).join(" ") + ` <span class="an">${arRakam(a + 1)}</span> `;
-    if (D.dinle.meal) h += `<span class="meal">${a + 1}. ${kac(A.meal[a] || "")}</span>`;
-  });
+  const c = cuzBul(A.p);
+  let h = `<div class="sayfa-bas"><span>${c + 1}. cüz</span><span>Sayfa ${A.p} · <b class="arno">${arRakam(A.p)}</b></span><span>${SURELER[A.liste[0].su - 1][0]}</span></div>`;
+  for (const b of A.bloklar) {
+    if (b.bas === 1) h += `<div class="sure-bas">${SURELER[b.su - 1][0]} suresi</div>`;
+    if (b.besmele.length) h += `<div class="besmele">${b.besmele.map((x) => k(x.i, x.t)).join(" ")}</div>`;
+    for (const { a, toks } of b.ayetler) {
+      h += toks.map((t) => t.i < 0 ? `<span>${t.t}</span>` : k(t.i, t.t)).join(" ") + ` <span class="an">${arRakam(a + 1)}</span> `;
+      if (D.dinle.meal) h += `<span class="meal">${a + 1}. ${kac(b.meal[a] || "")}</span>`;
+    }
+  }
+  h += `<div class="sayfa-son">${arRakam(A.p)}</div>`;
   $("mushaf").innerHTML = h;
   kelEl = [];
   $("mushaf").querySelectorAll(".k").forEach((el) => kelEl[+el.dataset.i] = el);
-  sonSimdi = -1; boya(); simdi(A.ot.poz, true);
+  $("p-no").innerHTML = `Sayfa ${A.p} · <span class="arno">${arRakam(A.p)}</span>`;
+  $("p-onceki").disabled = A.p <= 1; $("p-sonraki").disabled = A.p >= TOPLAM_SAYFA;
+  if (document.activeElement !== $("d-sayfa")) $("d-sayfa").value = A.p;
+  sonSimdi = -1; boya(); simdi(A.ot.poz, false);
 }
 function boya() { A.ot.durum.forEach((d, i) => { const el = kelEl[i]; if (el) el.className = "k d" + d + (i === sonSimdi ? " simdi" : ""); }); }
 function simdi(p, kaydir) {
@@ -766,8 +826,9 @@ function simdi(p, kaydir) {
   sonSimdi = Math.min(p, A.liste.length - 1);
   const el = kelEl[sonSimdi]; if (!el) return;
   el.classList.add("simdi");
-  const ay = Math.max(1, A.liste[sonSimdi].a + 1), sp = sayfaNo(A.no, ay);
-  if (document.activeElement !== $("d-sayfa")) $("d-sayfa").value = sp;
+  const x = A.liste[sonSimdi];
+  if (document.activeElement !== $("d-sure")) $("d-sure").value = x.su;
+  if (document.activeElement !== $("d-ayet")) { $("d-ayet").max = SURELER[x.su - 1][1]; $("d-ayet").value = Math.max(1, x.a + 1); }
   if (kaydir) el.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 function durumYaz(a, b) { $("d-durum").textContent = a; if (b !== undefined) $("duyulan").textContent = b; }
@@ -793,8 +854,8 @@ async function calSira(urls) {
 }
 function sesDur() { caliyor++; const el = $("ses"); el.pause(); }
 // Kelime sesi için liste öğesinden adres (besmele: Fatiha 1. ayetin kelimeleri)
-const kelimeAdres = (x) => x.a < 0 ? kelimeSesi(1, 1, x.n) : kelimeSesi(A.no, x.a + 1, x.n);
-const ayetAdres = (x) => x.a < 0 ? ayetSesi(1, 1) : ayetSesi(A.no, x.a + 1);
+const kelimeAdres = (x) => x.a < 0 ? kelimeSesi(1, 1, x.n) : kelimeSesi(x.su, x.a + 1, x.n);
+const ayetAdres = (x) => x.a < 0 ? ayetSesi(1, 1) : ayetSesi(x.su, x.a + 1);
 
 // Hata olunca: dinlemeyi durdur, doğrusunu okut, sonra o ayetin başından tekrar dinle
 // Hata olunca: hoca sadece hatalı kelimeyi okur; dinleme kesilmez, sen okumaya devam edersin
@@ -818,7 +879,7 @@ $("mushaf").onclick = (e) => {
   menuI = +el.dataset.i;
   const x = A.liste[menuI], d = A.ot.durum[menuI];
   $("menu-k").textContent = x.t;
-  $("menu-yer").textContent = SURELER[A.no - 1][0] + " · " + (x.a < 0 ? "Besmele" : (x.a + 1) + ". ayet");
+  $("menu-yer").textContent = SURELER[x.su - 1][0] + " · " + (x.a < 0 ? "Besmele" : (x.a + 1) + ". ayet");
   $("m-sil").style.display = d === 2 || d === 3 ? "" : "none";
   $("menu").style.display = "block"; $("menu-arka").style.display = "block";
 };
@@ -829,7 +890,7 @@ $("m-ayet").onclick = () => { sesAc(); const x = A.liste[menuI]; menuKapat(); ca
 $("m-devam").onclick = () => { A.ot.poz = menuI; simdi(menuI, false); menuKapat(); toast("Takip bu kelimeden sürüyor"); };
 $("m-sil").onclick = () => {
   const i = menuI, x = A.liste[i];
-  for (let j = D.hatalar.length - 1; j >= 0; j--) { const h = D.hatalar[j]; if (h.s === A.no && h.a === Math.max(1, x.a + 1) && h.k === x.t && h.t >= A.bas) { (D.silinen = D.silinen || []).push(h.t + ":" + h.s + ":" + h.a + ":" + h.k + ":" + h.tur); D.hatalar.splice(j, 1); break; } }
+  for (let j = D.hatalar.length - 1; j >= 0; j--) { const h = D.hatalar[j]; if (h.s === x.su && h.a === Math.max(1, x.a + 1) && h.k === x.t && h.t >= A.bas) { (D.silinen = D.silinen || []).push(h.t + ":" + h.s + ":" + h.a + ":" + h.k + ":" + h.tur); D.hatalar.splice(j, 1); break; } }
   const j = A.ot.hatalar.findIndex((h) => h.i === i); if (j >= 0) A.ot.hatalar.splice(j, 1);
   A.ot.durum[i] = 1; kaydet(); boya(); raporCiz(); menuKapat(); toast("Hata kaydı silindi");
 };
@@ -858,25 +919,25 @@ function isle(metin) {
   let uyarildi = false;
   for (const h of r.yeni) {
     const x = A.liste[h.i];
-    D.hatalar.push({ t: simdiZaman, s: A.no, a: Math.max(1, x.a + 1), n: x.a < 0 ? 0 : x.n, k: x.t, h: h.h, tur: h.tur });
+    D.hatalar.push({ t: simdiZaman, s: x.su, a: Math.max(1, x.a + 1), n: x.a < 0 ? 0 : x.n, k: x.t, h: h.h, tur: h.tur });
     if (CIDDI.includes(h.tur) && !uyarildi) { uyar(h); uyarildi = true; }
   }
   if (D.hatalar.length > 3000) D.hatalar.splice(0, D.hatalar.length - 3000);
   const x = A.liste[Math.min(A.ot.poz, A.liste.length - 1)];
-  D.dinle.ayet = Math.max(1, x.a + 1); kaydet();
+  D.dinle.sure = x.su; D.dinle.ayet = Math.max(1, x.a + 1); kaydet();
   boya(); simdi(A.ot.poz, true);
   if (A.ot.poz >= A.liste.length) {
-    if (A.no < 114 && $("mik").classList.contains("on")) { oturumBitir(true); toast(SURELER[A.no - 1][0] + " bitti, " + SURELER[A.no][0] + " suresine geçildi"); dinleAc(A.no + 1, 1, true); }
-    else { durumYaz(A.no === 114 ? "Hatim bitti, maşallah! 🌙" : "Sure bitti, maşallah! 🌙", ""); dur(); oturumBitir(); }
+    if (A.p < TOPLAM_SAYFA && $("mik").classList.contains("on")) { oturumBitir(true); toast("Sayfa " + A.p + " bitti, sayfa " + (A.p + 1) + " açıldı"); sayfaAc(A.p + 1, null, true); }
+    else { durumYaz(A.p === TOPLAM_SAYFA ? "Hatim bitti, maşallah! 🌙" : "Sayfa bitti, maşallah! 🌙", ""); dur(); oturumBitir(); }
     return;
   }
-  durumYaz(r.kayip ? "Takip edemedim: kaldığın kelimeye dokun" : "Dinliyorum… " + (x.a + 1) + ". ayet · sayfa " + sayfaNo(A.no, Math.max(1, x.a + 1)), metin);
+  durumYaz(r.kayip ? "Takip edemedim: kaldığın kelimeye dokun" : "Dinliyorum… " + SURELER[x.su - 1][0] + " " + (x.a + 1) + ". ayet · sayfa " + A.p, metin);
 }
 
 function baslat() {
   if (!SR) { alert("Bu tarayıcı ses tanımayı desteklemiyor. Android'de Chrome, iPhone'da Safari ile aç."); return; }
   if (!A) return;
-  if (A.ot.poz >= A.liste.length) dinleAc(A.no, 1);
+  if (A.ot.poz >= A.liste.length) { sayfaAc(A.p); return; }
   sesAc();
   try { sesCtx = sesCtx || new (window.AudioContext || window.webkitAudioContext)(); sesCtx.resume(); } catch {}
   if (!A.bas) A.bas = Date.now();
@@ -925,10 +986,10 @@ $("mik").onclick = () => dinliyor ? dur() : baslat();
 $("d-bitir").onclick = () => { dur(); oturumBitir(); };
 
 // Okunan kelimelerden sayfa hesabı: her kelime, ayetinin ve sayfasının küçük bir payı
-function okunanSayfa(liste, no, bas, son) {
-  const ayetKelime = {}; liste.forEach((x) => { if (x.a >= 0) ayetKelime[x.a] = (ayetKelime[x.a] || 0) + 1; });
+function okunanSayfa(liste, bas, son) {
+  const ayetKelime = {}; liste.forEach((x) => { if (x.g >= 0) ayetKelime[x.g] = (ayetKelime[x.g] || 0) + 1; });
   let t = 0;
-  for (let i = bas; i < son; i++) { const x = liste[i]; if (x.a < 0) continue; t += 1 / ayetKelime[x.a] / sayfaAyetSayisi(sayfaNo(no, x.a + 1)); }
+  for (let i = bas; i < son; i++) { const x = liste[i]; if (x.g < 0) continue; t += 1 / ayetKelime[x.g] / sayfaAyetSayisi(sayfaNo(x.su, x.a + 1)); }
   return t;
 }
 let birikim = null; // sure geçişlerinde tek oturum gibi toplanır
@@ -938,14 +999,21 @@ function oturumBitir(sessiz) {
   ot.hatalar.forEach((h) => say[h.tur] = (say[h.tur] || 0) + 1);
   const kapsanan = Math.max(0, ot.poz - A.basPoz);
   const sn = Math.round((Date.now() - A.bas) / 1000);
-  D.oturumlar.push({ t: A.bas, s: A.no, k: kapsanan, d: ot.dogru, h: say, sn });
+  // Rapor sure bazlı: sayfada birden çok sure varsa kelimeleri surelere böl
+  const sureK = {}; for (let i = A.basPoz; i < Math.min(ot.poz, A.liste.length); i++) sureK[A.liste[i].su] = (sureK[A.liste[i].su] || 0) + 1;
+  const sureler = Object.keys(sureK).map(Number);
+  if (!sureler.length) sureler.push(A.liste[Math.min(A.basPoz, A.liste.length - 1)].su);
+  sureler.forEach((su, j) => {
+    const sh = {}; ot.hatalar.forEach((h) => { if (A.liste[h.i].su === su) sh[h.tur] = (sh[h.tur] || 0) + 1; });
+    D.oturumlar.push({ t: A.bas + j, s: su, k: sureK[su] || 0, d: Math.round(ot.dogru * (sureK[su] || 0) / Math.max(1, kapsanan)), h: sh, sn: j ? 0 : sn });
+  });
   if (D.oturumlar.length > 500) D.oturumlar.splice(0, D.oturumlar.length - 500);
   kaydet();
   birikim = birikim || { k: 0, d: 0, h: {}, sn: 0, sayfa: 0, sureler: [] };
   birikim.k += kapsanan; birikim.d += ot.dogru; birikim.sn += sn;
-  birikim.sayfa += okunanSayfa(A.liste, A.no, A.basPoz, Math.min(ot.poz, A.liste.length));
+  birikim.sayfa += okunanSayfa(A.liste, A.basPoz, Math.min(ot.poz, A.liste.length));
   Object.keys(say).forEach((t) => birikim.h[t] = (birikim.h[t] || 0) + say[t]);
-  if (!birikim.sureler.includes(A.no)) birikim.sureler.push(A.no);
+  sureler.forEach((su) => { if (!birikim.sureler.includes(su)) birikim.sureler.push(su); });
   // Yeni oturum aynı yerden sürebilir
   A.ot = new Takip.Oturum(A.liste, Math.min(ot.poz, A.liste.length), D.dinle.has);
   A.ot.durum = ot.durum; A.basPoz = A.ot.poz; A.bas = sessiz ? Date.now() : 0;

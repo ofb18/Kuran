@@ -53,6 +53,9 @@
     return { liste, ayetTok };
   }
 
+  // Ayet kimliği: sayfa görünümünde birden çok sure olabilir, o yüzden varsa küresel ayet sırası (g) kullanılır
+  const ak = (x) => (x.g !== undefined ? x.g : x.a);
+
   const ESIK = { dusuk: 0.6, normal: 0.7, yuksek: 0.8 };
 
   // Duyulan kelimeleri (H) beklenen listenin poz'dan sonraki penceresiyle hizalar (yarı-global düzenleme mesafesi).
@@ -115,9 +118,9 @@
       if (y.puan >= 0.6 && y.p !== poz) {
         if (kaydet && y.p > poz) {
           // İleri atladıysa: arada kalan ayetleri "ayet atlama" say (en fazla 2 ayet; daha uzaksa bilinçli geçiştir)
-          const a1 = E[poz].a, a2 = E[y.p].a;
-          if (!affet && a2 - a1 <= 2) for (let a = a1; a < a2; a++) if (a >= 0) yeni.push({ tur: "ayet", i: E.findIndex((x) => x.a === a), h: "" });
-          for (let j = poz; j < y.p; j++) if (!this.durum[j]) this.durum[j] = !affet && a2 - a1 <= 2 && E[j].a >= 0 ? 3 : 0;
+          const a1 = ak(E[poz]), a2 = ak(E[y.p]);
+          if (!affet && a2 - a1 <= 2) for (let a = a1; a < a2; a++) if (a >= 0) { const i = E.findIndex((x) => ak(x) === a); if (i >= 0) yeni.push({ tur: "ayet", i, h: "" }); }
+          for (let j = poz; j < y.p; j++) if (!this.durum[j]) this.durum[j] = !affet && a2 - a1 <= 2 && ak(E[j]) >= 0 ? 3 : 0;
         }
         poz = y.p; ops = hizala(E, poz, H, T);
       } else if (kotu(ops) > H.length * 0.8) {
@@ -132,8 +135,8 @@
       if (o.op === "D") {
         if (e.opt) continue;
         // Bütün ayet atlandıysa tek bir "ayet atlama" yaz
-        const ayetiTam = E.every((x, k) => x.a !== e.a || x.opt || (ops.some((p) => p.op === "D" && poz + p.j === k)));
-        if (ayetiTam) { if (atlananAyet !== e.a) { atlananAyet = e.a; yeni.push({ tur: "ayet", i: j, h: "" }); } }
+        const ayetiTam = E.every((x, k) => ak(x) !== ak(e) || x.opt || (ops.some((p) => p.op === "D" && poz + p.j === k)));
+        if (ayetiTam) { if (atlananAyet !== ak(e)) { atlananAyet = ak(e); yeni.push({ tur: "ayet", i: j, h: "" }); } }
         else yeni.push({ tur: "atlama", i: j, h: "" });
         if (kaydet) this.durum[j] = 3;
       } else if (o.op === "I") {
