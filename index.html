@@ -80,6 +80,13 @@
   .bars div { flex: 1; background: var(--main); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .85; }
   .bars div.bos { background: var(--line); }
   .bars div.bugun { background: var(--gold); }
+  .gunler { list-style: none; margin: 10px 0 0; padding: 0; }
+  .gunler li { display: grid; grid-template-columns: 1fr auto 76px; gap: 10px; align-items: center; padding: 9px 2px; border-top: 1px solid var(--line); font-size: 14px; }
+  .gunler li:first-child { border-top: 0; }
+  .gunler .ok { color: var(--main); } .gunler .eksik { color: var(--danger); }
+  .gunler .fark { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .gunler .fark.ileri { color: var(--main); } .gunler .fark.geri { color: var(--danger); }
+  .hedef-geri { color: var(--danger); } .hedef-ileri { color: var(--main); }
 
   /* Alt menü */
   nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
@@ -199,6 +206,8 @@
     <div class="stat"><b id="st-hatim">0</b><span>hatim</span></div>
   </div>
 
+  <div class="card" id="hedef-kart" style="margin-top:12px;cursor:pointer"></div>
+
   <div class="card" style="margin-top:12px">
     <div class="sub">Bu hatim</div>
     <div style="height:10px;background:var(--line);border-radius:99px;margin:8px 0;overflow:hidden">
@@ -288,6 +297,11 @@
     <div class="row" style="justify-content:space-between"><b>Son 30 gün</b><span class="sub" id="ay-toplam"></span></div>
     <div class="bars" id="bars" style="margin-top:12px"></div>
   </div>
+  <h2 id="hedef-baslik">Hedef takibi</h2>
+  <div class="card">
+    <div id="hedef-ozet"></div>
+    <ul class="gunler" id="gunler"></ul>
+  </div>
   <h2>Hata raporu</h2>
   <div class="card" id="rapor"></div>
   <h2>Hesap</h2>
@@ -321,6 +335,11 @@
       <input id="hedef" type="number" inputmode="numeric" min="1" max="604">
     </div>
     <div class="sub" id="hedef-not" style="margin-top:8px"></div>
+    <label class="sub" for="hedef-bas" style="display:block;margin-top:14px">Hedefe başlama günü</label>
+    <div class="row" style="margin-top:6px">
+      <input id="hedef-bas" type="date">
+    </div>
+    <div class="sub" style="margin-top:8px">Bu günden bugüne her gün için hedef kadar sayfa beklenir; geride ya da ileride olduğun buna göre hesaplanır.</div>
   </div>
   <div class="card">
     <b>Yedek</b>
@@ -458,6 +477,21 @@ function kutla() {
 }
 $("kutlama-k").onclick = () => { $("kutlama").style.display = "none"; };
 
+// ---------- Hedef takibi ----------
+// Başlama gününden bugüne her gün: okunan, hedef ve o güne kadarki toplam fark (+ ileride, − geride)
+function hedefGunleri() {
+  const bas = D.hedefBas || D.baslangic, son = bugun(), satir = [];
+  if (!bas || bas > son) return { bas, satir, fark: 0, beklenen: 0, okunan: 0 };
+  let t = new Date(bas + "T12:00"), fark = 0, beklenen = 0, okunan = 0;
+  for (let k = gunAnahtari(t); k <= son && satir.length < 3660; t = gunEkle(t, 1), k = gunAnahtari(t)) {
+    const v = D.gunluk[k] || 0;
+    beklenen += D.hedef; okunan += v; fark += v - D.hedef;
+    satir.push({ k, v, fark });
+  }
+  return { bas, satir, fark, beklenen, okunan };
+}
+const farkYaz = (f) => f > 0 ? "+" + f : f < 0 ? "−" + -f : "0";
+
 // ---------- Çizim ----------
 function ciz() {
   const s = D.sayfa, siradaki = Math.min(s + 1, TOPLAM_SAYFA);
@@ -481,6 +515,14 @@ function ciz() {
   $("st-hafta").textContent = sonGunler(7).reduce((a, k) => a + (D.gunluk[k] || 0), 0);
   $("st-hatim").textContent = D.hatimler.length;
   $("bar").style.width = (s / TOPLAM_SAYFA * 100) + "%";
+  const hg = hedefGunleri();
+  $("hedef-kart").innerHTML = !hg.satir.length
+    ? `<div class="sub">Hedef ${tarihYaz(hg.bas)} günü başlıyor.</div>`
+    : `<div class="row" style="justify-content:space-between;align-items:baseline">
+        <div><div class="sub">${tarihYaz(hg.bas)} tarihinden beri · ${hg.satir.length}. gün</div>
+        <b class="${hg.fark < 0 ? "hedef-geri" : "hedef-ileri"}" style="font-size:20px">${hg.fark < 0 ? -hg.fark + " sayfa geridesin" : hg.fark > 0 ? hg.fark + " sayfa ileridesin" : "Tam hedeftesin ✓"}</b></div>
+        <span class="sub">›</span></div>
+      <div class="sub" style="margin-top:4px">Okunan ${hg.okunan} / hedef ${hg.beklenen} sayfa (bugün dahil)</div>`;
   const kalan = TOPLAM_SAYFA - s, gun = Math.ceil(kalan / D.hedef);
   $("tahmin").innerHTML = `%${Math.round(s / TOPLAM_SAYFA * 100)} · <b>${kalan}</b> sayfa kaldı.<br>
     <span class="sub">Günde ${D.hedef} sayfayla hatim: <b>${tarihYaz(gunAnahtari(gunEkle(new Date(), gun - (bugunOkunan >= D.hedef ? 0 : 1))))}</b> (${gun} gün)</span>`;
@@ -511,6 +553,15 @@ function ciz() {
   const top = gunler.reduce((a, k) => a + (D.gunluk[k] || 0), 0);
   $("ay-toplam").textContent = top + " sayfa · " + gunler.filter((k) => D.gunluk[k]).length + " gün";
   if (document.activeElement !== $("hedef")) $("hedef").value = D.hedef;
+  if (document.activeElement !== $("hedef-bas")) { $("hedef-bas").value = hg.bas; $("hedef-bas").max = bugun(); }
+  $("hedef-ozet").innerHTML = hg.satir.length
+    ? `<b class="${hg.fark < 0 ? "hedef-geri" : "hedef-ileri"}">${hg.fark < 0 ? -hg.fark + " sayfa gerideyiz" : hg.fark > 0 ? hg.fark + " sayfa ilerideyiz" : "Tam hedefteyiz ✓"}</b>
+       <div class="sub">${tarihYaz(hg.bas)} tarihinden beri ${hg.satir.length} gün · günde ${D.hedef} sayfa · okunan ${hg.okunan} / ${hg.beklenen}</div>`
+    : `<div class="sub">Başlama günü henüz gelmedi.</div>`;
+  $("gunler").innerHTML = hg.satir.slice().reverse().map((g) => `<li>
+      <span>${tarihYaz(g.k)}${g.k === bugun() ? ' <span class="sub">· bugün</span>' : ""}</span>
+      <span class="${g.v >= D.hedef ? "ok" : "eksik"}">${g.v}/${D.hedef}${g.v >= D.hedef ? " ✓" : ""}</span>
+      <span class="fark ${g.fark < 0 ? "geri" : "ileri"}">${farkYaz(g.fark)}</span></li>`).join("");
   $("hedef-not").textContent = "Günde " + D.hedef + " sayfa ≈ " + Math.ceil(TOPLAM_SAYFA / D.hedef) + " günde bir hatim. (20 sayfa = 1 cüz → 30 günde hatim)";
 }
 
@@ -663,6 +714,8 @@ $("sureler").onclick = (e) => {
   sureSec(+li.dataset.i + 1, 1);
 };
 $("ara").oninput = sureCiz;
+$("hedef-bas").onchange = () => { const v = $("hedef-bas").value; if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= bugun()) { D.hedefBas = v; kaydet(); } ciz(); };
+$("hedef-kart").onclick = () => { sekme("ayar"); setTimeout(() => $("hedef-baslik").scrollIntoView({ behavior: "smooth" }), 50); };
 $("hedef").onchange = () => { const v = parseInt($("hedef").value, 10); if (v >= 1 && v <= TOPLAM_SAYFA) { D.hedef = v; kaydet(); } ciz(); };
 
 function sekme(ad) { document.querySelector(`nav button[data-s="${ad}"]`).click(); }
