@@ -239,6 +239,12 @@
 <section id="s-dinle">
   <h1>Dinle</h1>
   <div class="sub">Sesli oku, seni takip edeyim. Atladığın ya da yanlış okuduğun yerde uyarırım.</div>
+  <div class="mushaf" id="mushaf"></div>
+  <div class="row sayfa-nav">
+    <button class="btn2" id="p-sonraki">◀ Sonraki</button>
+    <span id="p-no" style="flex:1;text-align:center;font-weight:700"></span>
+    <button class="btn2" id="p-onceki">Önceki ▶</button>
+  </div>
   <div class="card" style="margin-top:14px">
     <div class="row">
       <select id="d-sure" style="flex:1;min-width:0"></select>
@@ -260,12 +266,6 @@
       </select>
     </div>
     <div class="sub" id="d-destek" style="margin-top:10px">Ses tanıma internet ister. Hareke ve tecvid hatalarını değil, kelime düzeyindeki hataları yakalar.</div>
-  </div>
-  <div class="mushaf" id="mushaf"></div>
-  <div class="row sayfa-nav">
-    <button class="btn2" id="p-sonraki">◀ Sonraki</button>
-    <span id="p-no" style="flex:1;text-align:center;font-weight:700"></span>
-    <button class="btn2" id="p-onceki">Önceki ▶</button>
   </div>
   <div class="mikbar">
     <button class="mik" id="mik" aria-label="Mikrofon">🎙️</button>
