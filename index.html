@@ -99,6 +99,11 @@
   .gunler .ok { color: var(--main); } .gunler .eksik { color: var(--danger); }
   .gunler .fark { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
   .gunler .fark.ileri { color: var(--main); } .gunler .fark.geri { color: var(--danger); }
+  .hatim-liste { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+  .hatim-liste li { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; display: grid; gap: 4px; }
+  .hatim-liste li.aktif { border-color: var(--main); box-shadow: 0 0 0 1px var(--main); }
+  .hatim-liste .cubuk { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+  .hatim-liste .cubuk i { display: block; height: 100%; background: var(--main); }
   .ibre { display: grid; grid-template-columns: 52px 1fr 64px; gap: 8px; align-items: center; margin: 8px 0; font-size: 13px; }
   .ibre > span { color: var(--muted); }
   .ibre > div { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
@@ -221,7 +226,7 @@
     <div class="yer">
       <div class="ring" id="ring"></div>
       <div>
-        <div class="sub">Kaldığın yer</div>
+        <div class="sub" id="b-hatim-ad">Kaldığın yer</div>
         <div class="big">Sayfa <span id="sayfa"></span></div>
         <div id="konum"></div>
       </div>
@@ -252,8 +257,8 @@
 
 <!-- DİNLE -->
 <section id="s-dinle">
-  <h1>Dinle</h1>
-  <div class="sub">Sesli oku, seni takip edeyim. Atladığın ya da yanlış okuduğun yerde uyarırım.</div>
+  <h1>Oku</h1>
+  <div class="sub" id="d-mod">Sesli oku, seni takip edeyim. Atladığın ya da yanlış okuduğun yerde uyarırım.</div>
   <div class="mushaf" id="mushaf"></div>
   <div class="row sayfa-nav">
     <button class="btn2" id="p-sonraki">◀ Sonraki</button>
@@ -294,11 +299,31 @@
 
 <!-- HATİM -->
 <section id="s-hatim">
-  <h1>Hatim</h1>
+  <div class="row" style="justify-content:space-between;align-items:center"><h1 style="margin:0">Hatimler</h1><button class="btn" id="hatim-yeni" style="flex:none;padding:10px 14px">＋ Yeni hatim aç</button></div>
+  <div class="sub" style="margin-top:6px">Okuduğun hatme dokun: Bugün ekranı ve "Kaldığın yerden oku" o hatmi takip eder. Kur'an sekmesinden açtığın sureler hiçbir hatmi etkilemez.</div>
+  <ul class="hatim-liste" id="hatim-liste"></ul>
+  <h2 id="hatim-baslik"></h2>
   <div class="sub" id="hatim-ozet"></div>
   <h2>Cüzler</h2>
   <div class="cuz" id="cuz"></div>
-  <div class="sub" style="margin-top:8px">Koyu cüzler bu hatimde okundu. Kaldığın yer, Bugün ekranındaki Son 10 gün listesinden okuduğun sayfaları seçince ilerler.</div>
+  <div class="sub" style="margin-top:8px">Koyu cüzler bu hatimde okundu. Kaldığın yer, okudukça ve Bugün ekranındaki Son 10 gün listesinden sayfa seçince ilerler.</div>
+  <h2>Bu hatmin ayarları</h2>
+  <div class="card">
+    <label class="sub" for="hatim-ad">Hatmin adı</label>
+    <input id="hatim-ad" type="text" maxlength="40" style="width:100%;margin:6px 0 14px">
+    <label class="sub" for="hedef">Günlük hedef (sayfa)</label>
+    <div class="row" style="margin-top:6px">
+      <input id="hedef" type="number" inputmode="numeric" min="1" max="604">
+    </div>
+    <div class="sub" id="hedef-not" style="margin-top:8px"></div>
+    <label class="sub" for="hedef-bas" style="display:block;margin-top:14px">Hedefe başlama günü ve o gün başladığın sayfa</label>
+    <div class="row" style="margin-top:6px">
+      <input id="hedef-bas" type="date" style="flex:2;min-width:0">
+      <input id="hedef-bas-sayfa" type="number" inputmode="numeric" min="1" max="604" aria-label="Başlangıç sayfası" style="flex:1;min-width:0">
+    </div>
+    <div class="sub" style="margin-top:8px">Başladığın sayfaya her gün hedef kadar sayfa eklenir; bulunduğun sayfa bununla karşılaştırılır.</div>
+    <button class="link" id="hatim-sil" style="color:var(--danger);margin-top:12px">Bu hatmi sil</button>
+  </div>
   <h2>Tamamlanan hatimler</h2>
   <ul id="hatimler"></ul>
 </section>
@@ -424,20 +449,7 @@
     </div>
     <div id="h-hata" class="sub" style="margin-top:8px;color:var(--danger)"></div>
   </div>
-  <h2>Ayarlar</h2>
-  <div class="card">
-    <label class="sub" for="hedef">Günlük hedef (sayfa)</label>
-    <div class="row" style="margin-top:6px">
-      <input id="hedef" type="number" inputmode="numeric" min="1" max="604">
-    </div>
-    <div class="sub" id="hedef-not" style="margin-top:8px"></div>
-    <label class="sub" for="hedef-bas" style="display:block;margin-top:14px">Hedefe başlama günü ve o gün başladığın sayfa</label>
-    <div class="row" style="margin-top:6px">
-      <input id="hedef-bas" type="date" style="flex:2;min-width:0">
-      <input id="hedef-bas-sayfa" type="number" inputmode="numeric" min="1" max="604" aria-label="Başlangıç sayfası" style="flex:1;min-width:0">
-    </div>
-    <div class="sub" style="margin-top:8px">Başladığın sayfaya her gün hedef kadar sayfa eklenir; bulunduğun sayfa bununla karşılaştırılır.</div>
-  </div>
+  <h2>Görünüm</h2>
   <div class="card">
     <label class="sub" for="yazi-tipi">Kur'an yazı tipi</label>
     <div class="row" style="margin-top:6px">
@@ -524,6 +536,9 @@ function yukle() {
 function birlestir(v) {
   const d = Object.assign(yeni(), v);
   d.dinle = Object.assign(yeni().dinle, v.dinle);
+  // Hatim listesi: eski tek hatimli kayıtlar "Hatmim" adıyla ilk hatim olur
+  if (!Array.isArray(d.hatimListesi) || !d.hatimListesi.length) { d.hatimListesi = [{ id: "h1", ad: "Hatmim", tur: "kisisel", olusturma: d.baslangic }]; d.aktifHatim = "h1"; }
+  if (!d.hatimListesi.some((h) => h.id === d.aktifHatim)) d.aktifHatim = d.hatimListesi[0].id;
   return d;
 }
 function yerelYaz() { localStorage.setItem(ANAHTAR, JSON.stringify(D)); }
@@ -551,6 +566,57 @@ function seri() {
   return n;
 }
 function sonGunler(n) { const t = new Date(), a = []; for (let i = n - 1; i >= 0; i--) a.push(gunAnahtari(gunEkle(t, -i))); return a; }
+
+// ---------- Hatimler ----------
+// Seçili (aktif) hatmin verisi D'nin üst alanlarında durur (bütün ekranlar onu kullanır);
+// diğer hatimlerin verisi kendi kaydında (h.v) saklanır, seçilince yer değiştirir.
+const HATIM_ALAN = ["sayfa", "hedef", "gunluk", "sayfaGun", "hedefBas", "hedefBasSayfa", "baslangic", "hatimler"];
+const aktifHatim = () => D.hatimListesi.find((h) => h.id === D.aktifHatim) || D.hatimListesi[0];
+function hatimVeri(h) {
+  if (h.id === D.aktifHatim) { const v = {}; HATIM_ALAN.forEach((k) => v[k] = D[k]); v.yer = { sure: D.dinle.sure, ayet: D.dinle.ayet }; return v; }
+  return h.v || {};
+}
+function hatimSec(id, sessiz) {
+  const hedefH = D.hatimListesi.find((h) => h.id === id);
+  if (!hedefH || id === D.aktifHatim) return;
+  const eski = aktifHatim();
+  eski.v = JSON.parse(JSON.stringify(hatimVeri(eski)));
+  const v = hedefH.v || {}, bos = yeni();
+  HATIM_ALAN.forEach((k) => D[k] = v[k] !== undefined && v[k] !== null ? JSON.parse(JSON.stringify(v[k])) : bos[k]);
+  D.sayfaGun = D.sayfaGun || {};
+  D.dinle.sure = v.yer && v.yer.sure ? v.yer.sure : 0; D.dinle.ayet = v.yer && v.yer.ayet ? v.yer.ayet : 1;
+  delete hedefH.v; D.aktifHatim = id; D.okumaZaman = Date.now();
+  kaydet(); ciz();
+  if (!sessiz) toast("“" + hedefH.ad + "” seçildi");
+}
+function hatimEkle(ad, hedef, bas, basSayfa) {
+  const id = "h" + Date.now().toString(36);
+  D.hatimListesi.push({ id, ad, tur: "kisisel", olusturma: bugun(),
+    v: { sayfa: basSayfa - 1, hedef, gunluk: {}, sayfaGun: {}, hedefBas: bas, hedefBasSayfa: basSayfa, baslangic: bas, hatimler: [], yer: null } });
+  hatimSec(id, true);
+  toast("“" + ad + "” açıldı · Bugün ekranı artık bu hatmi takip ediyor");
+}
+function yeniHatimSheet() {
+  sheet("Yeni hatim aç", "Her hatmin kendi kaldığın yeri, hedefi ve takibi olur.", []);
+  const kutu = document.createElement("div");
+  kutu.innerHTML = `<label class="sub">Hatmin adı</label>
+    <input id="yh-ad" type="text" maxlength="40" value="Hatim ${D.hatimListesi.length + 1}" style="width:100%;margin:4px 0 10px">
+    <div class="row" style="gap:8px">
+      <label style="flex:1"><span class="sub">Günlük hedef (sayfa)</span><input id="yh-hedef" type="number" inputmode="numeric" min="1" max="604" value="${D.hedef}" style="width:100%;margin-top:4px"></label>
+      <label style="flex:1"><span class="sub">Başlangıç sayfası</span><input id="yh-sayfa" type="number" inputmode="numeric" min="1" max="604" value="1" style="width:100%;margin-top:4px"></label>
+    </div>
+    <label class="sub" style="display:block;margin-top:10px">Başlama günü</label>
+    <input id="yh-bas" type="date" value="${bugun()}" max="${bugun()}" style="width:100%;margin-top:4px">
+    <button class="btn" id="yh-tamam" style="width:100%;margin-top:14px">Hatmi başlat</button>`;
+  $("sheet-d").prepend(kutu);
+  $("yh-tamam").onclick = () => {
+    const ad = $("yh-ad").value.trim() || "Hatim " + (D.hatimListesi.length + 1);
+    const hedef = Math.max(1, Math.min(TOPLAM_SAYFA, parseInt($("yh-hedef").value, 10) || D.hedef));
+    const sayfa = Math.max(1, Math.min(TOPLAM_SAYFA, parseInt($("yh-sayfa").value, 10) || 1));
+    const bas = /^\d{4}-\d{2}-\d{2}$/.test($("yh-bas").value) && $("yh-bas").value <= bugun() ? $("yh-bas").value : bugun();
+    sheetKapat(); hatimEkle(ad, hedef, bas, sayfa);
+  };
+}
 
 // ---------- İşlemler ----------
 // n sayfa okundu: g gününe yazılır (varsayılan bugün); her sayfanın hangi gün okunduğu da tutulur
@@ -639,6 +705,7 @@ function ciz() {
   const saat = new Date().getHours();
   $("selam").textContent = (saat < 5 ? "Hayırlı geceler" : saat < 12 ? "Hayırlı sabahlar" : saat < 18 ? "Hayırlı günler" : "Hayırlı akşamlar") + " · " + tarihYaz(bugun());
   $("sayfa").textContent = siradaki;
+  $("b-hatim-ad").textContent = (D.hatimListesi.length > 1 ? aktifHatim().ad + " · " : "") + "Kaldığın yer";
   const ayetYeri = D.dinle && D.dinle.sure && sayfaNo(D.dinle.sure, D.dinle.ayet || 1) === siradaki ? D.dinle : null;
   $("konum").innerHTML = ayetYeri
     ? "<b>" + SURELER[ayetYeri.sure - 1][0] + " " + (ayetYeri.ayet || 1) + ". ayet</b> · " + (ci + 1) + ". cüz <span class=\"sub\">›</span>"
@@ -685,6 +752,14 @@ function ciz() {
   $("on-gun-ozet").innerHTML = on.length ? `<span class="${onTop < 0 ? "hedef-geri" : "hedef-ileri"}">${farkYaz(onTop)} sayfa</span>` : "";
 
   // Hatim
+  $("hatim-liste").innerHTML = D.hatimListesi.map((h) => {
+    const v = hatimVeri(h), hs = v.sayfa || 0, yuzde = Math.round(hs / TOPLAM_SAYFA * 100), aktif = h.id === D.aktifHatim;
+    return `<li class="${aktif ? "aktif" : ""}" data-h="${h.id}"><div class="row" style="justify-content:space-between"><b>${kac(h.ad)}</b><span class="sub">${aktif ? "📍 okunan hatim" : "seç ›"}</span></div>
+      <div class="sub">Günde ${v.hedef || 5} sayfa · sayfa ${Math.min(hs + 1, TOPLAM_SAYFA)} · %${yuzde}${(v.hatimler || []).length ? " · " + v.hatimler.length + " kez bitti" : ""}</div>
+      <div class="cubuk"><i style="width:${yuzde}%"></i></div></li>`;
+  }).join("");
+  $("hatim-baslik").textContent = aktifHatim().ad;
+  if (document.activeElement !== $("hatim-ad")) $("hatim-ad").value = aktifHatim().ad;
   $("hatim-ozet").textContent = tarihYaz(D.baslangic) + " tarihinde başladı · " + s + "/" + TOPLAM_SAYFA + " sayfa";
   $("cuz").innerHTML = CUZLER.map((b, i) => {
     const son = i < 29 ? CUZLER[i + 1] - 1 : TOPLAM_SAYFA, boy = son - b + 1;
@@ -796,7 +871,8 @@ function sayfaSec(g) {
 function sheetKapat() { $("sheet").style.display = "none"; $("menu-arka").style.display = "none"; $("sheet-d").onclick = null; }
 $("sheet-k").onclick = sheetKapat;
 // Seçilen yerin sayfasını açar; kaldığın yeri değiştirmez (kaldığın yer okudukça ve Son 3 gün'den ilerler)
-function buradanOku(su, ay) { sekme("dinle"); dinleAc(su, ay); }
+let serbestOkuma = false; // Kur'an sekmesinden açılan okuma hiçbir hatmin yerini değiştirmez
+function buradanOku(su, ay) { serbestOkuma = true; sekme("dinle"); dinleAc(su, ay); }
 // Sure seçimi: ayeti ya da sayfayı seç, sonra kaldığın yer yap veya oku
 function sureSec(no, ayet) {
   const [ad, n, bas] = SURELER[no - 1], son = sayfaNo(no, n);
@@ -836,6 +912,7 @@ function sayfayaGit(p) {
 $("f-sayfa").onsubmit = (e) => { e.preventDefault(); const p = parseInt($("ara-sayfa").value, 10); if (p >= 1 && p <= TOPLAM_SAYFA) { $("ara-sayfa").blur(); sayfayaGit(p); } };
 $("konum").style.cursor = $("sayfa").parentNode.style.cursor = "pointer";
 const kaldiginYeriAc = () => {
+  serbestOkuma = false;
   const p = Math.min(D.sayfa + 1, TOPLAM_SAYFA), d = D.dinle;
   const [su, ay] = d.sure && sayfaNo(d.sure, d.ayet || 1) === p ? [d.sure, d.ayet || 1] : SAYFALAR[p - 1];
   sekme("dinle"); dinleAc(su, ay);
@@ -875,11 +952,23 @@ $("yazi-tipi").onchange = () => { D.yazi = { ...(D.yazi || {}), tip: $("yazi-tip
 $("yazi-boy").oninput = () => { D.yazi = { ...(D.yazi || {}), boy: +$("yazi-boy").value }; yaziUygula(); };
 $("yazi-boy").onchange = () => kaydet();
 $("yazi-sade").onchange = () => { D.yazi = { ...(D.yazi || {}), sade: $("yazi-sade").checked }; kaydet(); yaziUygula(); if (A) { mushafCiz(); boya(); } };
-$("hedef-bas-sayfa").onchange = () => { const v = parseInt($("hedef-bas-sayfa").value, 10); if (v >= 1 && v <= TOPLAM_SAYFA) { D.hedefBasSayfa = v; kaydet(); } ciz(); };
-$("hedef-bas").onchange = () => { const v = $("hedef-bas").value; if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= bugun()) { D.hedefBas = v; kaydet(); } ciz(); };
+$("hedef-bas-sayfa").onchange = () => { const v = parseInt($("hedef-bas-sayfa").value, 10); if (v >= 1 && v <= TOPLAM_SAYFA) { D.hedefBasSayfa = v; D.okumaZaman = Date.now(); kaydet(); } ciz(); };
+$("hedef-bas").onchange = () => { const v = $("hedef-bas").value; if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= bugun()) { D.hedefBas = v; D.okumaZaman = Date.now(); kaydet(); } ciz(); };
 $("on-gun").onclick = (e) => { const li = e.target.closest("li[data-k]"); if (li) sayfaSec(li.dataset.k); };
 $("hedef-kart").onclick = () => { sekme("ayar"); setTimeout(() => $("hedef-baslik").scrollIntoView({ behavior: "smooth" }), 50); };
-$("hedef").onchange = () => { const v = parseInt($("hedef").value, 10); if (v >= 1 && v <= TOPLAM_SAYFA) { D.hedef = v; kaydet(); } ciz(); };
+$("hedef").onchange = () => { const v = parseInt($("hedef").value, 10); if (v >= 1 && v <= TOPLAM_SAYFA) { D.hedef = v; D.okumaZaman = Date.now(); kaydet(); } ciz(); };
+$("hatim-yeni").onclick = yeniHatimSheet;
+$("hatim-liste").onclick = (e) => { const li = e.target.closest("li[data-h]"); if (li) hatimSec(li.dataset.h); };
+$("hatim-ad").onchange = () => { const ad = $("hatim-ad").value.trim(); if (ad) { aktifHatim().ad = ad; D.okumaZaman = Date.now(); kaydet(); } ciz(); };
+$("hatim-sil").onclick = () => {
+  if (D.hatimListesi.length < 2) { toast("Son hatim silinemez; önce yeni bir hatim aç"); return; }
+  const h = aktifHatim();
+  if (!confirm("“" + h.ad + "” hatmi ve kayıtları silinecek. Emin misin?")) return;
+  const diger = D.hatimListesi.find((x) => x.id !== h.id);
+  hatimSec(diger.id, true);
+  D.hatimListesi = D.hatimListesi.filter((x) => x.id !== h.id); D.okumaZaman = Date.now();
+  kaydet(); ciz(); toast("“" + h.ad + "” silindi");
+};
 
 function sekme(ad) { document.querySelector(`nav button[data-s="${ad}"]`).click(); }
 document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
@@ -1010,7 +1099,8 @@ async function sayfaAc(p, hedef, devam) {
   if (hedef) basPoz = Math.max(0, k.liste.findIndex((x) => x.su === hedef.su && (hedef.ay === 1 ? true : x.a === hedef.ay - 1)));
   A = { p, liste: k.liste, bloklar: k.bloklar, basPoz, ot: new Takip.Oturum(k.liste, basPoz, D.dinle.has), bas: 0 };
   const x = k.liste[basPoz];
-  D.dinle.sure = x.su; D.dinle.ayet = Math.max(1, x.a + 1); kaydet();
+  if (!serbestOkuma) { D.dinle.sure = x.su; D.dinle.ayet = Math.max(1, x.a + 1); kaydet(); }
+  $("d-mod").innerHTML = serbestOkuma ? "📖 <b>Serbest okuma</b> · hiçbir hatmi etkilemez" : "🕋 <b>" + kac(aktifHatim().ad) + "</b> hatmini okuyorsun";
   mushafCiz();
   window.scrollTo({ top: $("mushaf").getBoundingClientRect().top + scrollY - 70 }); // yeni sayfanın başına
   if (devam && $("mik").classList.contains("on")) {
@@ -1182,7 +1272,8 @@ function isle(metin) {
   }
   if (D.hatalar.length > 3000) D.hatalar.splice(0, D.hatalar.length - 3000);
   const x = A.liste[Math.min(A.ot.poz, A.liste.length - 1)];
-  D.dinle.sure = x.su; D.dinle.ayet = Math.max(1, x.a + 1); ezberIsle(); kaydet();
+  if (!serbestOkuma) { D.dinle.sure = x.su; D.dinle.ayet = Math.max(1, x.a + 1); }
+  ezberIsle(); kaydet();
   boya(); simdi(A.ot.poz, true);
   if (A.ot.poz >= A.liste.length) {
     if (A.p < TOPLAM_SAYFA && $("mik").classList.contains("on")) { oturumBitir(true); toast("Sayfa " + A.p + " bitti, sayfa " + (A.p + 1) + " açıldı"); sayfaAc(A.p + 1, null, true); }
@@ -1333,8 +1424,8 @@ function ozetGoster() {
       <div class="stat"><b>${Math.max(1, Math.round(b.sn / 60))}</b><span>dakika</span></div></div>
     <b>${b.sureler.map((n) => SURELER[n - 1][0]).join(", ")}</b> · ${b.k} kelime
     ${satir || '<div class="tavsiye">Hiç hata yakalanmadı, maşallah! 🌱</div>'}`;
-  $("ozet-ekle").style.display = sayfa >= 1 ? "" : "none";
-  $("ozet-ekle").textContent = "Bugünkü okumama " + (Math.abs(b.sayfa - sayfa) > 0.05 ? "≈" : "") + sayfa + " sayfa ekle";
+  $("ozet-ekle").style.display = sayfa >= 1 && !serbestOkuma ? "" : "none";
+  $("ozet-ekle").textContent = "“" + aktifHatim().ad + "” hatmime " + (Math.abs(b.sayfa - sayfa) > 0.05 ? "≈" : "") + sayfa + " sayfa ekle";
   $("ozet-ekle").onclick = () => { $("ozet").style.display = "none"; oku(sayfa); };
   $("ozet").style.display = "grid";
   $("d-bitir").style.display = "none";
