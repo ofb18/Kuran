@@ -47,7 +47,9 @@
         const s = sade(t);
         if (!s) return { t, i: -1 };
         const opt = w === 0 && (a === 0 || (sureNo === 42 && a === 1)) && MUKATTAA.has(s);
-        liste.push({ t, s, a, w, n: ++n, opt });
+        // Durak işareti: ۘ (م) durmak lâzım; ۖ ۗ ۚ ۛ okuyucuya kalmış
+        const vakif = t.includes("\u06D8") ? "lazim" : /[\u06D6\u06D7\u06DA\u06DB]/.test(t) ? "serbest" : "";
+        liste.push({ t, s, a, w, n: ++n, opt, vakif });
         return { t, i: liste.length - 1 };
       });
       ayetTok.push(toks);
@@ -145,8 +147,11 @@
     // Uymayan son kelimeler hemen hata sayılmaz, sonraki kelimelerle birlikte değerlendirilir:
     // okuyucu başka yerden başladıysa 3 kelimede yeri bulunur; gerçekten yanlışsa bir sonraki kelimede uyarılır
     this.bekleyen = [];
+    this.durakYeri = -1; // okuyucunun en son durduğu kelime (durdu() ile)
     this.kilit = false; // takip okuyucuyu yakaladı mı (ilk doğru eşleşmeden sonra true)
   }
+  // Okuyucu durdu (uzun sessizlik ya da tanıma cümleyi bitirdi): en son okunan kelimede durulmuş sayılır
+  Oturum.prototype.durdu = function () { if (this.poz > 0) this.durakYeri = this.poz - 1; };
   // affet: hoca düzeltirken duyulmayan kelimeler için baştaki atlama/fazlalık hata sayılmaz
   Oturum.prototype.uygula = function (metin, kaydet, affet) {
     const E = this.E, T = this.T;
@@ -247,6 +252,10 @@
         yeni.push({ tur: o.x >= 0.4 ? "harf" : "yanlis", i: j, h: H[o.i] });
         if (kaydet) this.durum[j] = 2;
       } else {
+        // Durmak lâzım (م) olan kelimeden durmadan geçildiyse uyar; okuyucuya kalmış duraklarda iki durum da doğru
+        const once = j - 1;
+        if (once >= 0 && E[once].vakif === "lazim" && this.durakYeri !== once && (this.durum[once] === 1 || this.durum[once] === 4 || (o.op === "M" && ops.some((p) => poz + p.j === once && p.op !== "D" && p.op !== "I"))))
+          yeni.push({ tur: "durak", i: once, h: "" });
         const d = (k) => { if (this.durum[k] === 2 || this.durum[k] === 3) { duzeltilen.push(k); return 4; } return this.durum[k] === 4 ? 4 : 1; };
         if (kaydet) { this.durum[j] = d(j); if (o.op === "E2") this.durum[j + 1] = d(j + 1); }
         else if (this.durum[j] === 2 || this.durum[j] === 3) duzeltilen.push(j);
@@ -258,7 +267,8 @@
     if (kaydet) {
       this.poz = yeniPoz;
       if (duzeltilen.includes(this.sonHata)) this.sonHata = -1;
-      for (const h of yeni) if (h.tur !== "fazla" && h.tur !== "tekrar") this.sonHata = Math.max(this.sonHata, h.i);
+      if (yeniPoz > this.durakYeri + 1) this.durakYeri = -1;
+      for (const h of yeni) if (h.tur !== "fazla" && h.tur !== "tekrar" && h.tur !== "durak") this.sonHata = Math.max(this.sonHata, h.i);
       for (const k of duzeltilen) { const h = this.hatalar.find((x) => x.i === k && !x.duzeldi); if (h) h.duzeldi = true; }
       this.kelime += H.length - eskiBekleyen.length;
       this.bekleyen = bekle;

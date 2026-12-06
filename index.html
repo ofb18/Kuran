@@ -919,8 +919,8 @@ $("kur").onclick = async () => { if (kurOlay) { kurOlay.prompt(); await kurOlay.
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { D = yukle(); ciz(); } });
 
 // ---------- Dinle: sesli okuma takibi ----------
-const TURLER = { atlama: "Kelime atlama", ayet: "Ayet atlama", yanlis: "Yanlış kelime", harf: "Harf / telaffuz", tekrar: "Takılma (tekrar)", fazla: "Fazladan kelime" };
-const CIDDI = ["atlama", "ayet", "yanlis", "harf"]; // bunlarda uyarı verilir
+const TURLER = { atlama: "Kelime atlama", ayet: "Ayet atlama", yanlis: "Yanlış kelime", harf: "Harf / telaffuz", durak: "Durak (vakıf)", tekrar: "Takılma (tekrar)", fazla: "Fazladan kelime" };
+const CIDDI = ["atlama", "ayet", "yanlis", "harf", "durak"]; // bunlarda uyarı verilir
 const TAVSIYE = {
   atlama: "En çok kelime atlıyorsun: biraz daha yavaş oku, gözünü satırda tut.",
   ayet: "Ayet geçişlerinde kayıyorsun: her ayet sonunda kısa dur, sonraki ayetin başını hatırla.",
@@ -1126,13 +1126,13 @@ function bip() {
 }
 function uyar(h) {
   const x = A.liste[h.i];
-  const yazi = { atlama: "Atladın: ", ayet: "Ayet atladın: " + (x.a + 1) + ". ayet ", yanlis: "Yanlış okudun, doğrusu: ", harf: "Dikkat, telaffuz: " }[h.tur];
+  const yazi = { atlama: "Atladın: ", ayet: "Ayet atladın: " + (x.a + 1) + ". ayet ", yanlis: "Yanlış okudun, doğrusu: ", harf: "Dikkat, telaffuz: ", durak: "Burada durmak lâzım (م): " }[h.tur];
   $("uyari").innerHTML = kac(yazi) + (h.tur === "ayet" ? "" : `<span class="ar">${yaz(x.t)}</span>`);
   $("uyari").className = "uyari" + (h.tur === "harf" ? " sari" : "");
   $("uyari").style.display = "block";
   clearTimeout(uyar.t); uyar.t = setTimeout(() => $("uyari").style.display = "none", 3500);
   if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
-  if (D.dinle.duzelt && h.tur !== "ayet") duzelt(h); else bip();
+  if (D.dinle.duzelt && h.tur !== "ayet" && h.tur !== "durak") duzelt(h); else bip();
 }
 
 function dogruUyar(x) {
@@ -1230,7 +1230,7 @@ function dinleBaslat() {
   const yeniKisim = (t) => { t = t.trim(); return sonFinal && t.startsWith(sonFinal) ? t.slice(sonFinal.length).trim() : t; };
   // Anında kontrol: cümlenin bitmesini (isFinal) beklemeden, ara sonuçta art arda iki kez aynı duyulan
   // kelimeler hemen işlenir. Son kelime hâlâ söyleniyor olabilir; o, sonraki kelime gelince ya da kısa bir sessizlikte işlenir.
-  let islenen = 0, onceki = [], bekle = null, ayni = 0;
+  let islenen = 0, onceki = [], bekle = null;
   const kelimelereAyir = (s) => s.split(/\s+/).filter(Boolean);
   const isleAra = (hazir) => {
     if (hazir <= islenen) return;
@@ -1250,6 +1250,7 @@ function dinleBaslat() {
           const kalan = kelimelereAyir(yeniKisim(t)).slice(islenen).join(" ");
           sonFinal = t.trim(); islenen = 0; onceki = [];
           if (kalan && !hocaOkuyor) isle(kalan);
+          if (A && dinliyor) A.ot.durdu(); // tanıma cümleyi bitirdi: okuyucu durdu
         }
       } else ara += " " + yeniKisim(t);
     }
@@ -1257,12 +1258,12 @@ function dinleBaslat() {
     const H = kelimelereAyir(ara);
     let ortak = 0;
     while (ortak < H.length && ortak < onceki.length && H[ortak] === onceki[ortak]) ortak++;
-    ayni = ortak === H.length && H.length === onceki.length ? ayni + 1 : 0;
     onceki = H;
-    // Son kelime üç ara sonuçta da aynı geldiyse söylenmesi bitmiştir: onu da hemen işle
-    isleAra(ayni >= 2 ? H.length : Math.min(ortak, H.length - 1));
-    // Kısa sessizlikte son kelimeyi de beklemeden işle
-    bekle = setTimeout(() => isleAra(onceki.length), 600);
+    // Son kelime hâlâ söyleniyor (ya da tanıma henüz tamamlamadı) olabilir: o, sonraki kelime gelince
+    // ya da tanıma kesinleşince işlenir. Durakta durunca yarım duyulan kelime hata sayılmaz.
+    isleAra(Math.min(ortak, H.length - 1));
+    // Uzun sessizlik: her şey işlendiyse burada durulmuş demektir
+    bekle = setTimeout(() => { if (dinliyor && A && islenen >= onceki.length) A.ot.durdu(); }, 1200);
     if (hocaOkuyor) return;
     const r = A.ot.uygula(H.slice(islenen).join(" "), false); // kalan kısım için sadece önizleme
     simdi(r.poz, false); $("duyulan").textContent = ara.trim();
