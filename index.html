@@ -104,6 +104,23 @@
   .hatim-liste li.aktif { border-color: var(--main); box-shadow: 0 0 0 1px var(--main); }
   .hatim-liste .cubuk { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 4px; }
   .hatim-liste .cubuk i { display: block; height: 100%; background: var(--main); }
+  .grup-ust { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-top: 14px; }
+  .grup-ust h2 { margin: 0 0 4px; }
+  .grup-izgara { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
+  .grup-izgara.sayfa { grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .grup-izgara button { padding: 8px 2px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); color: var(--text); font-size: 15px; font-weight: 700; line-height: 1.15; min-width: 0; }
+  .grup-izgara.sayfa button { padding: 6px 0; font-size: 12px; border-radius: 8px; }
+  .grup-izgara button small { display: block; font-size: 10px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grup-izgara button.alindi { background: #fef3c7; border-color: #f59e0b88; }
+  .grup-izgara button.okundu { background: var(--main); color: #fff; border-color: var(--main); }
+  .grup-izgara button.okundu small { color: #fffc; }
+  .grup-izgara button.benim { box-shadow: 0 0 0 2px var(--gold) inset; }
+  .grup-izgara h4 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .grup-renk { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .grup-renk i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1px solid var(--line); }
+  .uye-liste { list-style: none; padding: 0; margin: 8px 0 0; }
+  .uye-liste li { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  @media (prefers-color-scheme: dark) { .grup-izgara button.alindi { background: #78350f88; } }
   .ibre { display: grid; grid-template-columns: 52px 1fr 64px; gap: 8px; align-items: center; margin: 8px 0; font-size: 13px; }
   .ibre > span { color: var(--muted); }
   .ibre > div { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
@@ -302,6 +319,8 @@
   <div class="row" style="justify-content:space-between;align-items:center"><h1 style="margin:0">Hatimler</h1><button class="btn" id="hatim-yeni" style="flex:none;padding:10px 14px">＋ Yeni hatim aç</button></div>
   <div class="sub" style="margin-top:6px">Okuduğun hatme dokun: Bugün ekranı ve "Kaldığın yerden oku" o hatmi takip eder. Kur'an sekmesinden açtığın sureler hiçbir hatmi etkilemez.</div>
   <ul class="hatim-liste" id="hatim-liste"></ul>
+  <div id="grup-detay" style="display:none"></div>
+  <div id="hatim-detay">
   <h2 id="hatim-baslik"></h2>
   <div class="sub" id="hatim-ozet"></div>
   <h2>Cüzler</h2>
@@ -326,6 +345,7 @@
   </div>
   <h2>Tamamlanan hatimler</h2>
   <ul id="hatimler"></ul>
+  </div>
 </section>
 
 <!-- SURELER -->
@@ -599,23 +619,161 @@ function hatimEkle(ad, hedef, bas, basSayfa) {
 function yeniHatimSheet() {
   sheet("Yeni hatim aç", "Her hatmin kendi kaldığın yeri, hedefi ve takibi olur.", []);
   const kutu = document.createElement("div");
-  kutu.innerHTML = `<label class="sub">Hatmin adı</label>
+  kutu.innerHTML = `<div class="seg" style="margin-bottom:10px"><button id="yh-kisisel" class="on">Kişisel</button><button id="yh-grup">👥 Grup</button></div>
+    <label class="sub">Hatmin adı</label>
     <input id="yh-ad" type="text" maxlength="40" value="Hatim ${D.hatimListesi.length + 1}" style="width:100%;margin:4px 0 10px">
+    <div id="yh-k">
     <div class="row" style="gap:8px">
       <label style="flex:1"><span class="sub">Günlük hedef (sayfa)</span><input id="yh-hedef" type="number" inputmode="numeric" min="1" max="604" value="${D.hedef}" style="width:100%;margin-top:4px"></label>
       <label style="flex:1"><span class="sub">Başlangıç sayfası</span><input id="yh-sayfa" type="number" inputmode="numeric" min="1" max="604" value="1" style="width:100%;margin-top:4px"></label>
     </div>
     <label class="sub" style="display:block;margin-top:10px">Başlama günü</label>
     <input id="yh-bas" type="date" value="${bugun()}" max="${bugun()}" style="width:100%;margin-top:4px">
+    </div>
+    <div id="yh-g" style="display:none">
+      <label class="sub" style="display:block">Bitiş tarihi</label>
+      <input id="yh-bitis" type="date" value="${gunAnahtari(gunEkle(new Date(), 30))}" min="${bugun()}" style="width:100%;margin-top:4px">
+      <label class="sub" style="display:block;margin-top:10px">Ne dağıtılsın?</label>
+      <select id="yh-birim" style="width:100%;margin-top:4px"><option value="cuz">Cüzler (30 parça)</option><option value="sayfa">Sayfalar (604 parça)</option></select>
+      <div class="sub" style="margin-top:8px">Grubu kurunca davet linkini paylaş; herkes okuyacağını kendisi alır, sen de dağıtabilirsin. Giriş yapmış olman gerekir.</div>
+    </div>
     <button class="btn" id="yh-tamam" style="width:100%;margin-top:14px">Hatmi başlat</button>`;
   $("sheet-d").prepend(kutu);
-  $("yh-tamam").onclick = () => {
+  let grup = false;
+  const tur = (g) => { grup = g; $("yh-kisisel").classList.toggle("on", !g); $("yh-grup").classList.toggle("on", g); $("yh-k").style.display = g ? "none" : ""; $("yh-g").style.display = g ? "" : "none"; $("yh-tamam").textContent = g ? "Grubu kur" : "Hatmi başlat"; };
+  $("yh-kisisel").onclick = () => tur(false); $("yh-grup").onclick = () => tur(true);
+  $("yh-tamam").onclick = async () => {
+    if (grup) {
+      if (!Bulut.girisli()) { toast("Grup kurmak için önce Ayarlar'dan giriş yap"); return; }
+      const ad = $("yh-ad").value.trim() || "Grup hatmi";
+      const bitis = /^\d{4}-\d{2}-\d{2}$/.test($("yh-bitis").value) ? $("yh-bitis").value : "";
+      $("yh-tamam").disabled = true; $("yh-tamam").textContent = "Kuruluyor…";
+      try { const gid = await Bulut.grupKur(ad, bitis, $("yh-birim").value); sheetKapat(); grupGirisi(gid, ad); grupAc(gid); toast("Grup kuruldu: davet linkini paylaş"); }
+      catch (e) { toast(e.message || "Grup kurulamadı"); $("yh-tamam").disabled = false; $("yh-tamam").textContent = "Grubu kur"; }
+      return;
+    }
     const ad = $("yh-ad").value.trim() || "Hatim " + (D.hatimListesi.length + 1);
     const hedef = Math.max(1, Math.min(TOPLAM_SAYFA, parseInt($("yh-hedef").value, 10) || D.hedef));
     const sayfa = Math.max(1, Math.min(TOPLAM_SAYFA, parseInt($("yh-sayfa").value, 10) || 1));
     const bas = /^\d{4}-\d{2}-\d{2}$/.test($("yh-bas").value) && $("yh-bas").value <= bugun() ? $("yh-bas").value : bugun();
     sheetKapat(); hatimEkle(ad, hedef, bas, sayfa);
   };
+}
+
+// ---------- Grup hatmi ----------
+// Grup verisi bulutta ortak belgede durur (bulut.js); burada sadece listede adı ve kimliği tutulur
+const grupOnbellek = {}; // gid → son gelen grup verisi
+let acikGrup = null, grupIptal = null;
+const grupBirim = (g) => g.birim === "sayfa" ? "sayfa" : "cüz";
+const parcaSayfa = (g, n) => g.birim === "sayfa" ? [n, n] : [CUZLER[n - 1], n < 30 ? CUZLER[n] - 1 : TOPLAM_SAYFA];
+function grupGirisi(gid, ad) {
+  if (!D.hatimListesi.some((h) => h.grupId === gid)) { D.hatimListesi.push({ id: "g" + gid, ad, tur: "grup", grupId: gid }); D.okumaZaman = Date.now(); kaydet(); }
+}
+function grupKapat() { if (grupIptal) { grupIptal(); grupIptal = null; } acikGrup = null; $("grup-detay").style.display = "none"; $("hatim-detay").style.display = ""; }
+async function grupAc(gid) {
+  if (!Bulut.girisli()) { toast("Grup hatmi için önce Ayarlar'dan giriş yap"); return; }
+  if (grupIptal) { grupIptal(); grupIptal = null; }
+  acikGrup = gid; $("hatim-detay").style.display = "none"; $("grup-detay").style.display = "";
+  $("grup-detay").innerHTML = '<div class="grup-ust sub">Grup yükleniyor…</div>'; ciz();
+  try {
+    grupIptal = await Bulut.grupDinle(gid, (g) => { grupOnbellek[gid] = g; if (acikGrup === gid) grupCiz(gid, g); ciz(); },
+      (hata) => { $("grup-detay").innerHTML = '<div class="grup-ust">' + kac(hata || "Grup açılamadı") + "</div>"; });
+  } catch (e) { $("grup-detay").innerHTML = '<div class="grup-ust">' + kac(e.message) + "</div>"; }
+}
+function grupCiz(gid, g) {
+  const el = $("grup-detay");
+  if (!g) {
+    el.innerHTML = `<div class="grup-ust"><b>Bu grup bulunamadı</b><div class="sub">Yönetici grubu silmiş olabilir.</div><button class="btn2" id="gr-listeden" style="margin-top:10px">Listemden kaldır</button></div>`;
+    $("gr-listeden").onclick = () => { D.hatimListesi = D.hatimListesi.filter((h) => h.grupId !== gid); D.okumaZaman = Date.now(); kaydet(); grupKapat(); ciz(); };
+    return;
+  }
+  const b = Bulut.ben(), yon = g.yonetici === b.uid, uye = !!(g.uyeler || {})[b.uid];
+  const N = g.birim === "sayfa" ? TOPLAM_SAYFA : 30, parca = g.parca || {}, P = Object.values(parca);
+  const okundu = P.filter((p) => p.durum === "okundu").length, alindi = P.length - okundu, bos = N - P.length;
+  const kalan = g.bitis ? Math.ceil((new Date(g.bitis + "T23:59") - new Date()) / 864e5) : null;
+  const benimP = Object.entries(parca).filter(([, p]) => p.uid === b.uid);
+  const kisa = (ad) => kac(String(ad || "").split(" ")[0].slice(0, 7));
+  let izgara = "";
+  for (let n = 1; n <= N; n++) {
+    if (g.birim === "sayfa" && CUZLER.includes(n)) izgara += `<h4>${CUZLER.indexOf(n) + 1}. cüz</h4>`;
+    const p = parca[n];
+    izgara += `<button data-n="${n}" class="${p ? p.durum : ""} ${p && p.uid === b.uid ? "benim" : ""}">${n}${p ? "<small>" + kisa(p.ad) + "</small>" : g.birim === "cuz" ? "<small>boş</small>" : ""}</button>`;
+  }
+  const uyeler = Object.entries(g.uyeler || {}).map(([uid, u]) => {
+    const up = P.filter((p) => p.uid === uid);
+    return `<li><span>${kac(u.ad)}${uid === g.yonetici ? ' <span class="sub">· yönetici</span>' : ""}</span><span class="sub">${up.length} aldı · ${up.filter((p) => p.durum === "okundu").length} okudu</span></li>`;
+  }).join("");
+  el.innerHTML = `<div class="grup-ust">
+      <h2>👥 ${kac(g.ad)}</h2>
+      <div class="sub">Yönetici: ${kac(g.yoneticiAd || "")} · ${Object.keys(g.uyeler || {}).length} kişi · ${grupBirim(g)} dağıtımı</div>
+      <div class="sub" style="margin-top:4px">${g.bitis ? "Bitiş: <b>" + tarihYaz(g.bitis) + "</b> · " + (kalan > 0 ? kalan + " gün kaldı" : kalan === 0 ? "bugün bitiyor" : "süre doldu") : ""}</div>
+      <div class="ibre" style="grid-template-columns:1fr 70px"><div><i style="width:${Math.round(okundu / N * 100)}%"></i></div><b>${okundu}/${N}</b></div>
+      <div class="sub">${okundu} okundu · ${alindi} okunuyor · <b>${bos} boşta</b>${benimP.length ? " · sende " + benimP.length + " " + grupBirim(g) : ""}</div>
+      <div class="row" style="gap:8px;margin-top:10px">
+        ${uye ? "" : '<button class="btn" id="gr-katil" style="flex:1">Gruba katıl</button>'}
+        <button class="btn2" id="gr-paylas" style="flex:1">🔗 Davet linki paylaş</button>
+      </div>
+    </div>
+    <h2>${g.birim === "sayfa" ? "Sayfalar" : "Cüzler"}</h2>
+    <div class="sub">${yon ? "Dokun: kendin al ya da bir üyeye ver." : "Dokun: okuyacağın " + grupBirim(g) + "ü al, okuyunca “Okundu” işaretle."}</div>
+    <div class="grup-renk"><span><i></i>boş</span><span><i style="background:#fef3c7"></i>okunuyor</span><span><i style="background:var(--main)"></i>okundu</span><span><i style="box-shadow:0 0 0 2px var(--gold) inset"></i>senin</span></div>
+    <div class="grup-izgara ${g.birim === "sayfa" ? "sayfa" : ""}" id="gr-izgara">${izgara}</div>
+    <h2>Üyeler</h2><ul class="uye-liste">${uyeler}</ul>
+    <button class="link" id="gr-cik" style="color:var(--danger);margin-top:12px">${yon ? "Grubu sil" : "Gruptan ayrıl"}</button>`;
+  $("gr-paylas").onclick = () => grupPaylas(gid, g);
+  if ($("gr-katil")) $("gr-katil").onclick = () => Bulut.grupKatil(gid).then(() => { grupGirisi(gid, g.ad); toast("Gruba katıldın"); }).catch((e) => toast(e.message));
+  $("gr-izgara").onclick = (e) => { const bt = e.target.closest("button[data-n]"); if (bt) parcaSheet(gid, g, +bt.dataset.n); };
+  $("gr-cik").onclick = async () => {
+    if (!confirm(yon ? "“" + g.ad + "” grubu herkes için silinecek. Emin misin?" : "“" + g.ad + "” grubundan ayrılacaksın. Emin misin?")) return;
+    try {
+      if (yon) await Bulut.grupSil(gid); else await Bulut.grupAyril(gid);
+      D.hatimListesi = D.hatimListesi.filter((h) => h.grupId !== gid); D.okumaZaman = Date.now(); kaydet(); grupKapat(); ciz();
+      toast(yon ? "Grup silindi" : "Gruptan ayrıldın");
+    } catch (e) { toast(e.message); }
+  };
+}
+function parcaSheet(gid, g, n) {
+  const b = Bulut.ben(), yon = g.yonetici === b.uid, uye = !!(g.uyeler || {})[b.uid], p = (g.parca || {})[n];
+  const [s1, s2] = parcaSayfa(g, n);
+  const baslik = g.birim === "sayfa" ? "Sayfa " + n : n + ". cüz";
+  const alt = (g.birim === "sayfa" ? "" : "Sayfa " + s1 + "–" + s2 + " · ") + (p ? kac(p.ad) + (p.durum === "okundu" ? " okudu ✓" : " okuyor") : "Henüz kimse almadı");
+  const islem = (ad, kime) => () => Bulut.parcaIslem(gid, n, ad, kime).catch((e) => toast(e.message));
+  const sec = [];
+  if (!uye) sec.push(["Önce gruba katıl", () => Bulut.grupKatil(gid).then(() => grupGirisi(gid, g.ad)).catch((e) => toast(e.message))]);
+  else {
+    if (!p) sec.push(["✋ Ben okuyacağım", islem("al")]);
+    if (p && p.uid === b.uid) {
+      sec.push(["📖 Okumaya başla (sayfa " + s1 + ")", () => { const [su, ay] = SAYFALAR[s1 - 1]; buradanOku(su, ay); }]);
+      sec.push(p.durum === "okundu" ? ["↩︎ Okunmadı olarak işaretle", islem("alindi")] : ["✓ Okudum", islem("okundu")]);
+      sec.push(["Bırak (başkası alsın)", islem("birak")]);
+    }
+    if (yon) {
+      Object.entries(g.uyeler || {}).forEach(([uid, u]) => { if (!p || p.uid !== uid) sec.push(["→ " + u.ad + " okusun", islem("ata", uid)]); });
+      if (p && p.uid !== b.uid) { sec.push(p.durum === "okundu" ? ["↩︎ Okunmadı yap", islem("alindi")] : ["✓ Okundu işaretle", islem("okundu")]); sec.push(["Boşalt", islem("birak")]); }
+    }
+  }
+  sheet(baslik, alt, sec);
+}
+async function grupPaylas(gid, g) {
+  const url = location.origin + location.pathname + "?grup=" + gid;
+  const metin = "“" + g.ad + "” hatmine katıl" + (g.bitis ? " (bitiş: " + tarihYaz(g.bitis) + ")" : "") + ". Okuyacağın " + grupBirim(g) + "ü buradan al:";
+  try { if (navigator.share) { await navigator.share({ title: g.ad, text: metin, url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(metin + " " + url); toast("Davet linki kopyalandı"); } catch { prompt("Davet linki:", url); }
+}
+// Davet linkiyle açılış: ?grup=... → giriş yapılınca katılmayı sor
+let davetGrup = new URLSearchParams(location.search).get("grup");
+async function davetIsle() {
+  if (!davetGrup || !Bulut.girisli()) return;
+  const gid = davetGrup; davetGrup = null;
+  history.replaceState(null, "", location.pathname);
+  try {
+    const g = await Bulut.grupOku(gid);
+    if (!g) { toast("Davet edildiğin grup bulunamadı"); return; }
+    if ((g.uyeler || {})[Bulut.ben().uid]) { grupGirisi(gid, g.ad); sekme("hatim"); grupAc(gid); return; }
+    sheet("👥 " + g.ad, (g.yoneticiAd || "Bir arkadaşın") + " seni hatme davet ediyor" + (g.bitis ? " · bitiş " + tarihYaz(g.bitis) : ""), [
+      ["Gruba katıl", () => Bulut.grupKatil(gid).then(() => { grupGirisi(gid, g.ad); sekme("hatim"); grupAc(gid); toast("Gruba katıldın: okuyacağın " + grupBirim(g) + "ü seç"); }).catch((e) => toast(e.message))],
+    ]);
+  } catch (e) { toast(e.message); }
 }
 
 // ---------- İşlemler ----------
@@ -753,8 +911,15 @@ function ciz() {
 
   // Hatim
   $("hatim-liste").innerHTML = D.hatimListesi.map((h) => {
+    if (h.tur === "grup") {
+      const g = grupOnbellek[h.grupId], N = g && g.birim === "sayfa" ? TOPLAM_SAYFA : 30;
+      const ok = g ? Object.values(g.parca || {}).filter((p) => p.durum === "okundu").length : 0, yuzde = Math.round(ok / N * 100);
+      return `<li class="${acikGrup === h.grupId ? "aktif" : ""}" data-g="${h.grupId}"><div class="row" style="justify-content:space-between"><b>👥 ${kac(h.ad)}</b><span class="sub">grup ›</span></div>
+        <div class="sub">${g ? Object.keys(g.uyeler || {}).length + " kişi · " + ok + "/" + N + (g.birim === "sayfa" ? " sayfa" : " cüz") + " okundu" + (g.bitis ? " · bitiş " + tarihYaz(g.bitis) : "") : "Grup bilgisi yükleniyor…"}</div>
+        <div class="cubuk"><i style="width:${yuzde}%"></i></div></li>`;
+    }
     const v = hatimVeri(h), hs = v.sayfa || 0, yuzde = Math.round(hs / TOPLAM_SAYFA * 100), aktif = h.id === D.aktifHatim;
-    return `<li class="${aktif ? "aktif" : ""}" data-h="${h.id}"><div class="row" style="justify-content:space-between"><b>${kac(h.ad)}</b><span class="sub">${aktif ? "📍 okunan hatim" : "seç ›"}</span></div>
+    return `<li class="${aktif && !acikGrup ? "aktif" : ""}" data-h="${h.id}"><div class="row" style="justify-content:space-between"><b>${kac(h.ad)}</b><span class="sub">${aktif ? "📍 okunan hatim" : "seç ›"}</span></div>
       <div class="sub">Günde ${v.hedef || 5} sayfa · sayfa ${Math.min(hs + 1, TOPLAM_SAYFA)} · %${yuzde}${(v.hatimler || []).length ? " · " + v.hatimler.length + " kez bitti" : ""}</div>
       <div class="cubuk"><i style="width:${yuzde}%"></i></div></li>`;
   }).join("");
@@ -958,7 +1123,10 @@ $("on-gun").onclick = (e) => { const li = e.target.closest("li[data-k]"); if (li
 $("hedef-kart").onclick = () => { sekme("ayar"); setTimeout(() => $("hedef-baslik").scrollIntoView({ behavior: "smooth" }), 50); };
 $("hedef").onchange = () => { const v = parseInt($("hedef").value, 10); if (v >= 1 && v <= TOPLAM_SAYFA) { D.hedef = v; D.okumaZaman = Date.now(); kaydet(); } ciz(); };
 $("hatim-yeni").onclick = yeniHatimSheet;
-$("hatim-liste").onclick = (e) => { const li = e.target.closest("li[data-h]"); if (li) hatimSec(li.dataset.h); };
+$("hatim-liste").onclick = (e) => {
+  const g = e.target.closest("li[data-g]"); if (g) { grupAc(g.dataset.g); return; }
+  const li = e.target.closest("li[data-h]"); if (li) { grupKapat(); hatimSec(li.dataset.h); ciz(); }
+};
 $("hatim-ad").onchange = () => { const ad = $("hatim-ad").value.trim(); if (ad) { aktifHatim().ad = ad; D.okumaZaman = Date.now(); kaydet(); } ciz(); };
 $("hatim-sil").onclick = () => {
   if (D.hatimListesi.length < 2) { toast("Son hatim silinemez; önce yeni bir hatim aç"); return; }
@@ -1492,6 +1660,7 @@ window.bulutVeri = () => D;
 window.bulutUygula = (v) => { D = birlestir(v); yerelYaz(); ciz(); };
 window.bulutDurum = (u, yazi, hata) => {
   $("h-yok").style.display = u ? "none" : ""; $("h-var").style.display = u ? "" : "none";
+  if (u && davetGrup) setTimeout(davetIsle, 300);
   if (u) $("h-kim").textContent = u.email || u.displayName || "Giriş yapıldı";
   if (yazi) $("h-durum").textContent = yazi;
   $("bulut").textContent = u ? (hata ? "· ⚠️ eşitlenmedi" : yazi === "Eşitlendi ✓" ? "· ☁️ eşitlendi" : "· ☁️ …") : "";
@@ -1518,6 +1687,11 @@ $("h-unuttum").onclick = () => {
 };
 $("h-cik").onclick = () => { if (confirm("Çıkış yapılsın mı? Kayıtların bu cihazda da kalır, tekrar girince eşitlenir.")) Bulut.cikis(); };
 Bulut.basla();
+// Davet linkiyle gelindi ama giriş yok: önce giriş yapması gerektiğini söyle
+if (davetGrup && !localStorage.getItem("kuran-bulut")) setTimeout(() => {
+  if (Bulut.girisli()) return;
+  sheet("👥 Hatim grubuna davet", "Gruba katılmak için önce giriş yap (Google ya da e-posta). Giriş yapınca davet kendiliğinden açılır.", [["Giriş ekranına git", () => { sekme("ayar"); setTimeout(() => $("h-yok").scrollIntoView({ block: "center" }), 100); }]]);
+}, 1500);
 
 ciz();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");

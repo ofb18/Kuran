@@ -1,0 +1,23 @@
+rules_version = '2';
+// Firebase Console → Firestore Database → Rules sekmesine yapıştırıp "Publish" deyin.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Kişisel kayıtlar: sadece sahibi okur/yazar
+    match /kuran/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // Grup hatimleri: giriş yapan herkes davet linkiyle okuyup katılabilir;
+    // grubun adını, bitişini, yöneticisini sadece yönetici değiştirir, silme yalnız yöneticide
+    match /gruplar/{gid} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.yonetici == request.auth.uid;
+      allow update: if request.auth != null && (
+        resource.data.yonetici == request.auth.uid ||
+        (request.resource.data.yonetici == resource.data.yonetici &&
+         request.resource.data.ad == resource.data.ad &&
+         request.resource.data.bitis == resource.data.bitis &&
+         request.resource.data.birim == resource.data.birim));
+      allow delete: if request.auth != null && resource.data.yonetici == request.auth.uid;
+    }
+  }
+}
