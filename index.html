@@ -282,7 +282,7 @@
   <div class="sub" id="hatim-ozet"></div>
   <h2>Cüzler</h2>
   <div class="cuz" id="cuz"></div>
-  <div class="sub" style="margin-top:8px">Koyu cüzler bu hatimde okundu. Kaldığın yeri değiştirmek için 📜 Kur'an sekmesini kullan.</div>
+  <div class="sub" style="margin-top:8px">Koyu cüzler bu hatimde okundu. Kaldığın yer, Bugün ekranındaki Son 10 gün listesinden okuduğun sayfaları seçince ilerler.</div>
   <h2>Tamamlanan hatimler</h2>
   <ul id="hatimler"></ul>
 </section>
@@ -717,18 +717,13 @@ function sayfaSec(g) {
 }
 function sheetKapat() { $("sheet").style.display = "none"; $("menu-arka").style.display = "none"; $("sheet-d").onclick = null; }
 $("sheet-k").onclick = sheetKapat;
-// Kaldığın yeri ayet hassasiyetinde kaydeder (Dinle de buradan açılır)
-function kaldigimYer(su, ay) {
-  D.dinle.sure = su; D.dinle.ayet = ay;
-  yerDegistir(sayfaNo(su, ay), "Kaldığın yer: " + SURELER[su - 1][0] + " " + ay + ". ayet · sayfa " + sayfaNo(su, ay));
-}
-function buradanOku(su, ay) { kaldigimYer(su, ay); sekme("dinle"); dinleAc(su, ay); }
+// Seçilen yerin sayfasını açar; kaldığın yeri değiştirmez (kaldığın yer okudukça ve Son 3 gün'den ilerler)
+function buradanOku(su, ay) { sekme("dinle"); dinleAc(su, ay); }
 // Sure seçimi: ayeti ya da sayfayı seç, sonra kaldığın yer yap veya oku
 function sureSec(no, ayet) {
   const [ad, n, bas] = SURELER[no - 1], son = sayfaNo(no, n);
   sheet(ad + " suresi", n + " ayet · sayfa " + bas + (son > bas ? "–" + son : ""), [
-    ["📍 Kaldığım yer burası olsun", () => kaldigimYer(no, sec.ayet)],
-    ["🎙️ Buradan okumaya başla", () => buradanOku(no, sec.ayet)],
+    ["📖 Bu ayetin sayfasını aç", () => buradanOku(no, sec.ayet)],
   ]);
   const sec = { ayet: Math.max(1, Math.min(n, ayet)) };
   const kutu = document.createElement("div");
@@ -753,22 +748,12 @@ function sureSec(no, ayet) {
   kutu.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => { sec.ayet = +b.dataset.a; goster(); });
   goster();
 }
-function sayfaMenu(p) {
-  const [su, ay] = SAYFALAR[p - 1];
-  sheet("Sayfa " + p, SURELER[su - 1][0] + " " + ay + ". ayet · " + (cuzBul(p) + 1) + ". cüz · " + sayfaAyetSayisi(p) + " ayet", [
-    ["📍 Kaldığım yer burası olsun", () => kaldigimYer(su, ay)],
-    ["🎙️ Buradan okumaya başla", () => buradanOku(su, ay)],
-  ]);
-}
+function sayfaMenu(p) { const [su, ay] = SAYFALAR[p - 1]; buradanOku(su, ay); } // dokununca doğrudan o sayfa
 $("sayfalar").onclick = (e) => { const b = e.target.closest("[data-p]"); if (b) sayfaMenu(+b.dataset.p); };
 $("cuzler").onclick = (e) => {
   const li = e.target.closest("[data-c]"); if (!li) return;
   const c = +li.dataset.c, [su, ay] = SAYFALAR[CUZLER[c] - 1];
-  sheet((c + 1) + ". Cüz", "Sayfa " + CUZLER[c] + " · " + SURELER[su - 1][0] + " " + ay + ". ayet", [
-    ["📍 Kaldığım yer burası olsun", () => kaldigimYer(su, ay)],
-    ["🎙️ Buradan okumaya başla", () => buradanOku(su, ay)],
-    ["📄 Sayfalarını göster", () => sayfayaGit(CUZLER[c])],
-  ]);
+  buradanOku(su, ay); // cüzün ilk sayfası
 };
 function sayfayaGit(p) {
   sekme("sure"); gorunumSec("sayfa");
@@ -777,15 +762,15 @@ function sayfayaGit(p) {
 }
 $("f-sayfa").onsubmit = (e) => { e.preventDefault(); const p = parseInt($("ara-sayfa").value, 10); if (p >= 1 && p <= TOPLAM_SAYFA) { $("ara-sayfa").blur(); sayfayaGit(p); } };
 $("konum").style.cursor = $("sayfa").parentNode.style.cursor = "pointer";
-$("sayfa").parentNode.onclick = $("konum").onclick = () => sayfayaGit(Math.min(D.sayfa + 1, TOPLAM_SAYFA));
-
-// Bugün: kaldığın yerden sesli oku (aynı sayfadaysa ayetinden, değilse sayfa başından)
-$("b-oku").onclick = () => {
-  const p = Math.min(D.sayfa + 1, TOPLAM_SAYFA);
-  const d = D.dinle;
+const kaldiginYeriAc = () => {
+  const p = Math.min(D.sayfa + 1, TOPLAM_SAYFA), d = D.dinle;
   const [su, ay] = d.sure && sayfaNo(d.sure, d.ayet || 1) === p ? [d.sure, d.ayet || 1] : SAYFALAR[p - 1];
   sekme("dinle"); dinleAc(su, ay);
 };
+$("sayfa").parentNode.onclick = $("konum").onclick = kaldiginYeriAc;
+
+// Bugün: kaldığın yerden sesli oku (aynı sayfadaysa ayetinden, değilse sayfa başından)
+$("b-oku").onclick = kaldiginYeriAc;
 
 // ---------- Olaylar ----------
 $("cuz").onclick = (e) => { // sadece bilgi: kaldığın yeri değiştirmez
