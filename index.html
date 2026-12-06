@@ -127,7 +127,7 @@
   @font-face { font-family: "Scheherazade New"; src: url(yazi/scheherazade.woff2) format("woff2"); font-display: swap; }
   @font-face { font-family: "Noto Naskh Arabic"; src: url(yazi/noto-naskh.woff2) format("woff2"); font-display: swap; }
   @font-face { font-family: "Lateef"; src: url(yazi/lateef.woff2) format("woff2"); font-display: swap; }
-  :root { --ar-font: "Amiri Quran"; --ar-boy: 28px; }
+  :root { --ar-font: "Scheherazade New"; --ar-boy: 28px; }
   .ayar-satir { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .chip { background: var(--bg); border: 1px solid var(--line); color: var(--text); padding: 8px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; width: auto; }
   .chip.on { background: var(--soft); color: var(--main); border-color: var(--main); }
@@ -362,12 +362,14 @@
     <label class="sub" for="yazi-tipi">Kur'an yazı tipi</label>
     <div class="row" style="margin-top:6px">
       <select id="yazi-tipi" style="flex:1">
-        <option value="Amiri Quran">Amiri (Osmanlı hattı)</option>
-        <option value="Scheherazade New">Scheherazade (net, kalın)</option>
+        <option value="Scheherazade New">Scheherazade (net, Türk mushafına yakın)</option>
+        <option value="Amiri Quran">Amiri (Medine mushafı)</option>
         <option value="Noto Naskh Arabic">Noto Nesih (sade)</option>
         <option value="Lateef">Latif (geniş)</option>
       </select>
     </div>
+    <label class="row" style="margin-top:14px;gap:10px;cursor:pointer"><input type="checkbox" id="yazi-sade" style="width:22px;height:22px;flex:none">
+      <span><b>Sade yazım</b><br><span class="sub">Türk mushafındaki gibi yuvarlak sükûn, düz elif; durak işaretleri gösterilmez</span></span></label>
     <label class="sub" for="yazi-boy" style="display:block;margin-top:14px">Yazı boyutu: <b id="yazi-boy-d"></b></label>
     <input id="yazi-boy" type="range" min="20" max="48" step="2" style="width:100%;margin-top:6px">
     <div class="ar" id="yazi-ornek" style="text-align:center;margin-top:10px;line-height:2">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
@@ -773,17 +775,20 @@ $("sureler").onclick = (e) => {
 $("ara").oninput = sureCiz;
 // Yazı tipi ve boyutu (cihaza özel değil, hesapla eşitlenir)
 function yaziUygula() {
-  const y = D.yazi || {}, tip = y.tip || "Amiri Quran", boy = y.boy || 28;
+  const y = D.yazi || {}, tip = y.tip || "Scheherazade New", boy = y.boy || 28; // varsayılan: Türk mushafına en yakın
   document.documentElement.style.setProperty("--ar-font", '"' + tip + '"');
   document.documentElement.style.setProperty("--ar-boy", boy + "px");
   if (document.activeElement !== $("yazi-tipi")) $("yazi-tipi").value = tip;
   if (document.activeElement !== $("yazi-boy")) $("yazi-boy").value = boy;
   $("yazi-boy-d").textContent = boy;
+  $("yazi-sade").checked = y.sade !== false;
+  $("yazi-ornek").textContent = yaz("بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ ۝ ذَٰلِكَ ٱلۡكِتَٰبُ لَا رَيۡبَۛ فِيهِۛ هُدٗى").replace(" ۝", "");
   $("yazi-ornek").style.fontSize = boy + "px";
 }
 $("yazi-tipi").onchange = () => { D.yazi = { ...(D.yazi || {}), tip: $("yazi-tipi").value }; kaydet(); yaziUygula(); };
 $("yazi-boy").oninput = () => { D.yazi = { ...(D.yazi || {}), boy: +$("yazi-boy").value }; yaziUygula(); };
 $("yazi-boy").onchange = () => kaydet();
+$("yazi-sade").onchange = () => { D.yazi = { ...(D.yazi || {}), sade: $("yazi-sade").checked }; kaydet(); yaziUygula(); if (A) { mushafCiz(); boya(); } };
 $("hedef-bas-sayfa").onchange = () => { const v = parseInt($("hedef-bas-sayfa").value, 10); if (v >= 1 && v <= TOPLAM_SAYFA) { D.hedefBasSayfa = v; kaydet(); } ciz(); };
 $("hedef-bas").onchange = () => { const v = $("hedef-bas").value; if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= bugun()) { D.hedefBas = v; kaydet(); } ciz(); };
 $("on-gun").onclick = (e) => { const li = e.target.closest("li[data-k]"); if (li) sayfaSec(li.dataset.k); };
@@ -927,15 +932,22 @@ async function sayfaAc(p, hedef, devam) {
   } else durumYaz("Başlamak için mikrofona dokun", "");
 }
 
+// Sade yazım: Medine mushafının özel işaretlerini Türk mushafında alışılan şekle çevirir
+// (kafa sükûn → yuvarlak sükûn, vasla elifi → düz elif, açık tenvin → normal tenvin, durak ve küçük işaretler kalkar)
+const SADE_DEGIS = { "ۡ": "ْ", "ٱ": "ا", "ٗ": "ٌ", "ٞ": "ً", "ٖ": "ٍ" };
+function yaz(t) {
+  if (D.yazi && D.yazi.sade === false) return t;
+  return t.replace(/[ۡٱٖٗٞ]/g, (c) => SADE_DEGIS[c]).replace(/[ۖۗۘۙۚۛۜ۞ۭ۟۠ۢ]/g, "");
+}
 function mushafCiz() {
-  const k = (i, t) => `<span class="k d0" data-i="${i}">${t}</span>`;
+  const k = (i, t) => `<span class="k d0" data-i="${i}">${yaz(t)}</span>`;
   const c = cuzBul(A.p);
   let h = `<div class="sayfa-bas"><span>${c + 1}. cüz</span><span>Sayfa ${A.p} · <b class="arno">${arRakam(A.p)}</b></span><span>${SURELER[A.liste[0].su - 1][0]}</span></div>`;
   for (const b of A.bloklar) {
     if (b.bas === 1) h += `<div class="sure-bas">${SURELER[b.su - 1][0]} suresi</div>`;
     if (b.besmele.length) h += `<div class="besmele">${b.besmele.map((x) => k(x.i, x.t)).join(" ")}</div>`;
     for (const { a, toks } of b.ayetler) {
-      h += toks.map((t) => t.i < 0 ? `<span>${t.t}</span>` : k(t.i, t.t)).join(" ") + ` <span class="an">${arRakam(a + 1)}</span> `;
+      h += toks.map((t) => t.i < 0 ? (yaz(t.t) ? `<span>${yaz(t.t)}</span>` : "") : k(t.i, t.t)).filter(Boolean).join(" ") + ` <span class="an">${arRakam(a + 1)}</span> `;
       if (D.dinle.meal) h += `<span class="meal">${a + 1}. ${kac(b.meal[a] || "")}</span>`;
     }
   }
@@ -1007,7 +1019,7 @@ $("mushaf").onclick = (e) => {
   const el = e.target.closest(".k"); if (!el || !A) return;
   menuI = +el.dataset.i;
   const x = A.liste[menuI], d = A.ot.durum[menuI];
-  $("menu-k").textContent = x.t;
+  $("menu-k").textContent = yaz(x.t);
   $("menu-yer").textContent = SURELER[x.su - 1][0] + " · " + (x.a < 0 ? "Besmele" : (x.a + 1) + ". ayet");
   $("m-sil").style.display = d === 2 || d === 3 ? "" : "none";
   $("menu").style.display = "block"; $("menu-arka").style.display = "block";
@@ -1034,7 +1046,7 @@ function bip() {
 function uyar(h) {
   const x = A.liste[h.i];
   const yazi = { atlama: "Atladın: ", ayet: "Ayet atladın: " + (x.a + 1) + ". ayet ", yanlis: "Yanlış okudun, doğrusu: ", harf: "Dikkat, telaffuz: " }[h.tur];
-  $("uyari").innerHTML = kac(yazi) + (h.tur === "ayet" ? "" : `<span class="ar">${x.t}</span>`);
+  $("uyari").innerHTML = kac(yazi) + (h.tur === "ayet" ? "" : `<span class="ar">${yaz(x.t)}</span>`);
   $("uyari").className = "uyari" + (h.tur === "harf" ? " sari" : "");
   $("uyari").style.display = "block";
   clearTimeout(uyar.t); uyar.t = setTimeout(() => $("uyari").style.display = "none", 3500);
@@ -1043,7 +1055,7 @@ function uyar(h) {
 }
 
 function dogruUyar(x) {
-  $("uyari").innerHTML = "Düzelttin ✓ " + `<span class="ar">${x.t}</span>`;
+  $("uyari").innerHTML = "Düzelttin ✓ " + `<span class="ar">${yaz(x.t)}</span>`;
   $("uyari").className = "uyari yesil"; $("uyari").style.display = "block";
   clearTimeout(uyar.t); uyar.t = setTimeout(() => $("uyari").style.display = "none", 1800);
 }
