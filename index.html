@@ -133,8 +133,9 @@
   .mushaf .k.calan { background: #fef3c7; box-shadow: 0 0 0 2px var(--gold); color: var(--text); }
   .menu { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 18px 18px 0 0; z-index: 11; display: none;
     padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 24px #0003; }
+  #sheet { max-height: 85vh; overflow: auto; }
   .menu .ar { font-size: 30px; text-align: center; margin-bottom: 8px; }
-  .menu button { display: block; width: 100%; text-align: left; margin-top: 8px; }
+  .menu > button, #sheet-d > button { display: block; width: 100%; text-align: left; margin-top: 8px; }
   .dinle-btn { flex: none; background: var(--soft); color: var(--main); width: 40px; height: 40px; border-radius: 50%; font-size: 18px; }
   .sayfa-ayrac { display: block; direction: ltr; text-align: center; font-family: -apple-system, Roboto, sans-serif; font-size: 12px; font-weight: 600;
     color: var(--muted); border-top: 1px dashed var(--line); margin: 12px 0 2px; padding-top: 2px; line-height: 1.6; }
@@ -169,6 +170,7 @@
         <div id="konum"></div>
       </div>
     </div>
+    <button class="btn" id="b-oku" style="width:100%;margin-top:14px">🎙️ Kaldığın yerden oku</button>
     <div class="sub" style="margin-top:14px">Bugün kaç sayfa okudun?</div>
     <div class="plus">
       <button data-n="1">+1</button><button data-n="2">+2</button><button data-n="5">+5</button><button data-n="20">+1 cüz</button>
@@ -237,7 +239,7 @@
   <div class="sub" id="hatim-ozet"></div>
   <h2>Cüzler</h2>
   <div class="cuz" id="cuz"></div>
-  <div class="sub" style="margin-top:8px">Bir cüze dokun: kaldığın yeri o cüzün başına taşır (okuma sayılmaz).</div>
+  <div class="sub" style="margin-top:8px">Koyu cüzler bu hatimde okundu. Kaldığın yeri değiştirmek için 📜 Kur'an sekmesini kullan.</div>
   <h2>Tamamlanan hatimler</h2>
   <ul id="hatimler"></ul>
 </section>
@@ -449,7 +451,10 @@ function ciz() {
   const saat = new Date().getHours();
   $("selam").textContent = (saat < 5 ? "Hayırlı geceler" : saat < 12 ? "Hayırlı sabahlar" : saat < 18 ? "Hayırlı günler" : "Hayırlı akşamlar") + " · " + tarihYaz(bugun());
   $("sayfa").textContent = siradaki;
-  $("konum").innerHTML = "<b>" + SURELER[si][0] + "</b> suresi · " + (ci + 1) + ". cüz <span class=\"sub\">›</span>";
+  const ayetYeri = D.dinle && D.dinle.sure && sayfaNo(D.dinle.sure, D.dinle.ayet || 1) === siradaki ? D.dinle : null;
+  $("konum").innerHTML = ayetYeri
+    ? "<b>" + SURELER[ayetYeri.sure - 1][0] + " " + (ayetYeri.ayet || 1) + ". ayet</b> · " + (ci + 1) + ". cüz <span class=\"sub\">›</span>"
+    : "<b>" + SURELER[si][0] + "</b> suresi · " + (ci + 1) + ". cüz <span class=\"sub\">›</span>";
   const oran = Math.min(1, bugunOkunan / D.hedef), r = 40, c = 2 * Math.PI * r;
   $("ring").innerHTML = `<svg width="92" height="92"><circle cx="46" cy="46" r="${r}" fill="none" stroke="var(--line)" stroke-width="9"/>
     <circle cx="46" cy="46" r="${r}" fill="none" stroke="${oran >= 1 ? "var(--gold)" : "var(--main)"}" stroke-width="9" stroke-linecap="round"
@@ -504,7 +509,7 @@ function sureCiz() {
       <button class="ez e${e}" data-ez="${i + 1}">${etiket[e]}</button></li>`;
   }).join("");
   const ez = Object.values(D.ezber).filter((v) => v === 2).length, cal = Object.values(D.ezber).filter((v) => v === 1).length;
-  $("ezber-ozet").textContent = "Ezber: " + ez + " sure tamam" + (cal ? ", " + cal + " sure çalışılıyor" : "") + " · Sureye dokun: oradan okumaya başla";
+  $("ezber-ozet").textContent = "Ezber: " + ez + " sure tamam" + (cal ? ", " + cal + " sure çalışılıyor" : "") + " · Sureye dokun: ayet ve sayfa seç, oradan devam et";
 }
 
 // ---------- Sayfalar ve cüzler ----------
@@ -548,11 +553,47 @@ function sheet(baslik, alt, secenekler) {
 }
 function sheetKapat() { $("sheet").style.display = "none"; $("menu-arka").style.display = "none"; }
 $("sheet-k").onclick = sheetKapat;
+// Kaldığın yeri ayet hassasiyetinde kaydeder (Dinle de buradan açılır)
+function kaldigimYer(su, ay) {
+  D.dinle.sure = su; D.dinle.ayet = ay;
+  yerDegistir(sayfaNo(su, ay), "Kaldığın yer: " + SURELER[su - 1][0] + " " + ay + ". ayet · sayfa " + sayfaNo(su, ay));
+}
+function buradanOku(su, ay) { kaldigimYer(su, ay); sekme("dinle"); dinleAc(su, ay); }
+// Sure seçimi: ayeti ya da sayfayı seç, sonra kaldığın yer yap veya oku
+function sureSec(no, ayet) {
+  const [ad, n, bas] = SURELER[no - 1], son = sayfaNo(no, n);
+  sheet(ad + " suresi", n + " ayet · sayfa " + bas + (son > bas ? "–" + son : ""), [
+    ["📍 Kaldığım yer burası olsun", () => kaldigimYer(no, sec.ayet)],
+    ["🎙️ Buradan okumaya başla", () => buradanOku(no, sec.ayet)],
+  ]);
+  const sec = { ayet: Math.max(1, Math.min(n, ayet)) };
+  const kutu = document.createElement("div");
+  let sayfalar = "";
+  for (let p = bas; p <= son; p++) { const [su, ay] = SAYFALAR[p - 1]; sayfalar += `<button data-sp="${p}" data-a="${su === no ? ay : 1}">${p}</button>`; }
+  kutu.innerHTML = `<div class="sub" style="margin-top:12px">Ayet</div>
+    <div class="row" style="margin-top:4px">
+      <button class="btn2" data-d="-1" style="flex:none;padding:10px 16px">−</button>
+      <input id="ss-ayet" type="number" inputmode="numeric" min="1" max="${n}" style="text-align:center">
+      <button class="btn2" data-d="1" style="flex:none;padding:10px 16px">+</button>
+    </div>
+    <div class="sub" style="margin-top:10px">Sayfa <b id="ss-sayfa"></b>${son > bas ? " · başka sayfa seç:" : ""}</div>
+    ${son > bas ? `<div class="sgrid" id="ss-sgrid" style="margin-top:6px;max-height:150px;overflow:auto">${sayfalar}</div>` : ""}`;
+  $("sheet-d").prepend(kutu);
+  const goster = () => {
+    $("ss-ayet").value = sec.ayet;
+    const p = sayfaNo(no, sec.ayet); $("ss-sayfa").textContent = p;
+    kutu.querySelectorAll("[data-sp]").forEach((b) => b.classList.toggle("okundu", +b.dataset.sp === p));
+  };
+  kutu.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { sec.ayet = Math.max(1, Math.min(n, sec.ayet + +b.dataset.d)); goster(); });
+  $("ss-ayet").oninput = () => { const v = parseInt($("ss-ayet").value, 10); if (v >= 1 && v <= n) { sec.ayet = v; const p = sayfaNo(no, v); $("ss-sayfa").textContent = p; kutu.querySelectorAll("[data-sp]").forEach((b) => b.classList.toggle("okundu", +b.dataset.sp === p)); } };
+  kutu.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => { sec.ayet = +b.dataset.a; goster(); });
+  goster();
+}
 function sayfaMenu(p) {
   const [su, ay] = SAYFALAR[p - 1];
   sheet("Sayfa " + p, SURELER[su - 1][0] + " " + ay + ". ayet · " + (cuzBul(p) + 1) + ". cüz · " + sayfaAyetSayisi(p) + " ayet", [
-    ["🎙️ Bu sayfayı sesli oku", () => { sekme("dinle"); dinleAc(su, ay); }],
-    ["📍 Kaldığım yer burası olsun", () => yerDegistir(p, "Kaldığın yer: sayfa " + p)],
+    ["📍 Kaldığım yer burası olsun", () => kaldigimYer(su, ay)],
+    ["🎙️ Buradan okumaya başla", () => buradanOku(su, ay)],
   ]);
 }
 $("sayfalar").onclick = (e) => { const b = e.target.closest("[data-p]"); if (b) sayfaMenu(+b.dataset.p); };
@@ -560,9 +601,9 @@ $("cuzler").onclick = (e) => {
   const li = e.target.closest("[data-c]"); if (!li) return;
   const c = +li.dataset.c, [su, ay] = SAYFALAR[CUZLER[c] - 1];
   sheet((c + 1) + ". Cüz", "Sayfa " + CUZLER[c] + " · " + SURELER[su - 1][0] + " " + ay + ". ayet", [
-    ["🎙️ Bu cüzü sesli oku", () => { sekme("dinle"); dinleAc(su, ay); }],
+    ["📍 Kaldığım yer burası olsun", () => kaldigimYer(su, ay)],
+    ["🎙️ Buradan okumaya başla", () => buradanOku(su, ay)],
     ["📄 Sayfalarını göster", () => sayfayaGit(CUZLER[c])],
-    ["📍 Kaldığım yer burası olsun", () => yerDegistir(CUZLER[c], (c + 1) + ". cüze geçildi")],
   ]);
 };
 function sayfayaGit(p) {
@@ -574,6 +615,14 @@ $("f-sayfa").onsubmit = (e) => { e.preventDefault(); const p = parseInt($("ara-s
 $("konum").style.cursor = $("sayfa").parentNode.style.cursor = "pointer";
 $("sayfa").parentNode.onclick = $("konum").onclick = () => sayfayaGit(Math.min(D.sayfa + 1, TOPLAM_SAYFA));
 
+// Bugün: kaldığın yerden sesli oku (aynı sayfadaysa ayetinden, değilse sayfa başından)
+$("b-oku").onclick = () => {
+  const p = Math.min(D.sayfa + 1, TOPLAM_SAYFA);
+  const d = D.dinle;
+  const [su, ay] = d.sure && sayfaNo(d.sure, d.ayet || 1) === p ? [d.sure, d.ayet || 1] : SAYFALAR[p - 1];
+  sekme("dinle"); dinleAc(su, ay);
+};
+
 // ---------- Olaylar ----------
 document.querySelectorAll(".plus button").forEach((b) => b.onclick = () => oku(+b.dataset.n));
 $("f-kadar").onsubmit = (e) => {
@@ -584,17 +633,17 @@ $("f-kadar").onsubmit = (e) => {
   if (p > D.sayfa) oku(p - D.sayfa);
   else if (confirm(p + ". sayfa şu anki yerinin gerisinde. Yer imini oraya taşıyayım mı? (okuma sayılmaz)")) yerDegistir(p + 1, "Yer imi " + (p + 1) + ". sayfaya taşındı");
 };
-$("cuz").onclick = (e) => {
+$("cuz").onclick = (e) => { // sadece bilgi: kaldığın yeri değiştirmez
   const d = e.target.closest("[data-c]"); if (!d) return;
-  const i = +d.dataset.c;
-  if (confirm((i + 1) + ". cüzün başına (sayfa " + CUZLER[i] + ") geçilsin mi?")) yerDegistir(CUZLER[i], (i + 1) + ". cüze geçildi");
+  const i = +d.dataset.c, b = CUZLER[i], son = i < 29 ? CUZLER[i + 1] - 1 : TOPLAM_SAYFA;
+  const ok = Math.max(0, Math.min(son - b + 1, D.sayfa - b + 1));
+  toast((i + 1) + ". cüz: " + ok + "/" + (son - b + 1) + " sayfa okundu (sayfa " + b + "–" + son + ")");
 };
 $("sureler").onclick = (e) => {
   const ez = e.target.closest("[data-ez]");
   if (ez) { const n = ez.dataset.ez; D.ezber[n] = ((D.ezber[n] || 0) + 1) % 3; if (!D.ezber[n]) delete D.ezber[n]; kaydet(); sureCiz(); return; }
   const li = e.target.closest("[data-i]"); if (!li) return;
-  const x = SURELER[+li.dataset.i];
-  if (confirm(x[0] + " suresinden (sayfa " + x[2] + ") okumaya başlansın mı?")) yerDegistir(x[2], x[0] + " suresine geçildi");
+  sureSec(+li.dataset.i + 1, 1);
 };
 $("ara").oninput = sureCiz;
 $("hedef").onchange = () => { const v = parseInt($("hedef").value, 10); if (v >= 1 && v <= TOPLAM_SAYFA) { D.hedef = v; kaydet(); } ciz(); };
@@ -748,20 +797,18 @@ const kelimeAdres = (x) => x.a < 0 ? kelimeSesi(1, 1, x.n) : kelimeSesi(A.no, x.
 const ayetAdres = (x) => x.a < 0 ? ayetSesi(1, 1) : ayetSesi(A.no, x.a + 1);
 
 // Hata olunca: dinlemeyi durdur, doğrusunu okut, sonra o ayetin başından tekrar dinle
+// Hata olunca: hoca sadece hatalı kelimeyi okur; dinleme kesilmez, sen okumaya devam edersin
+let hocaOkuyor = false;
 async function duzelt(h) {
+  if (h.tur === "ayet" || hocaOkuyor) return; // ayet atlamada sadece yazılı uyarı
   const x = A.liste[h.i];
-  dinliyor = false; if (rec) { try { rec.abort(); } catch {} rec = null; }
+  hocaOkuyor = true;
   const el = kelEl[h.i]; if (el) el.classList.add("calan");
-  durumYaz("🔊 Doğrusunu dinle…", "");
-  const urls = h.tur === "ayet" ? [ayetAdres(x)] : [kelimeAdres(x), ayetAdres(x)];
-  const ok = await calSira(urls);
+  const ok = await calSira([kelimeAdres(x)]);
   if (el) el.classList.remove("calan");
-  if (!A || A.liste[h.i] !== x) return;
-  // Takibi hatalı ayetin başına al: kullanıcı ayeti doğru haliyle tekrar okusun
-  const bas = A.liste.findIndex((y) => y.a === x.a);
-  A.ot.poz = bas >= 0 ? bas : h.i; simdi(A.ot.poz, true);
+  // Hoca okurken söylediklerin duyulmamış olabilir: sonraki parçada baştaki boşluk hata sayılmasın
+  setTimeout(() => { hocaOkuyor = false; if (A) A.affet = true; }, 300);
   if (!ok) toast("Ses çalınamadı (internet?)");
-  if ($("mik").classList.contains("on")) { durumYaz("Şimdi sen oku: " + (x.a + 1) + ". ayet", ""); dinliyor = true; try { dinleBaslat(); } catch {} }
 }
 
 // Mushafta kelimeye dokunma: dinle / buradan devam / hata değildi
@@ -802,11 +849,11 @@ function uyar(h) {
   $("uyari").style.display = "block";
   clearTimeout(uyar.t); uyar.t = setTimeout(() => $("uyari").style.display = "none", 3500);
   if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
-  if (D.dinle.duzelt) duzelt(h); else bip();
+  if (D.dinle.duzelt && h.tur !== "ayet") duzelt(h); else bip();
 }
 
 function isle(metin) {
-  const r = A.ot.uygula(metin, true);
+  const r = A.ot.uygula(metin, true, A.affet); A.affet = false;
   const simdiZaman = Date.now();
   let uyarildi = false;
   for (const h of r.yeni) {
@@ -817,7 +864,6 @@ function isle(metin) {
   if (D.hatalar.length > 3000) D.hatalar.splice(0, D.hatalar.length - 3000);
   const x = A.liste[Math.min(A.ot.poz, A.liste.length - 1)];
   D.dinle.ayet = Math.max(1, x.a + 1); kaydet();
-  if (uyarildi && D.dinle.duzelt) { boya(); return; } // düzeltme sesi çalıyor; takip ondan sonra sürer
   boya(); simdi(A.ot.poz, true);
   if (A.ot.poz >= A.liste.length) {
     if (A.no < 114 && $("mik").classList.contains("on")) { oturumBitir(true); toast(SURELER[A.no - 1][0] + " bitti, " + SURELER[A.no][0] + " suresine geçildi"); dinleAc(A.no + 1, 1, true); }
@@ -853,8 +899,8 @@ function dinleBaslat() {
       const t = e.results[i][0].transcript;
       if (!dinliyor) return; // düzeltme sesi başladıysa gerisini dinleme
       if (e.results[i].isFinal) {
-        if (!bitenler.has(i)) { bitenler.add(i); const ek = yeniKisim(t); sonFinal = t.trim(); if (ek) isle(ek); }
-      } else ara += " " + yeniKisim(t);
+        if (!bitenler.has(i)) { bitenler.add(i); const ek = yeniKisim(t); sonFinal = t.trim(); if (ek && !hocaOkuyor) isle(ek); }
+      } else if (!hocaOkuyor) ara += " " + yeniKisim(t);
     }
     if (ara.trim() && A && dinliyor) {
       const r = A.ot.uygula(ara, false); // sadece önizleme: hata yazılmaz

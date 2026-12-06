@@ -101,7 +101,8 @@
     this.durum = new Array(E.length).fill(0); // 0 bekliyor, 1 doğru, 2 hata (harf/yanlış), 3 atlandı
     this.hatalar = []; this.dogru = 0; this.kelime = 0;
   }
-  Oturum.prototype.uygula = function (metin, kaydet) {
+  // affet: hoca düzeltirken duyulmayan kelimeler için baştaki atlama/fazlalık hata sayılmaz
+  Oturum.prototype.uygula = function (metin, kaydet, affet) {
     const H = String(metin).split(/\s+/).map(sade).filter(Boolean);
     if (!H.length || this.poz >= this.E.length) return { poz: this.poz, yeni: [], kayip: false };
     const E = this.E, T = this.T;
@@ -115,17 +116,19 @@
         if (kaydet && y.p > poz) {
           // İleri atladıysa: arada kalan ayetleri "ayet atlama" say (en fazla 2 ayet; daha uzaksa bilinçli geçiştir)
           const a1 = E[poz].a, a2 = E[y.p].a;
-          if (a2 - a1 <= 2) for (let a = a1; a < a2; a++) if (a >= 0) yeni.push({ tur: "ayet", i: E.findIndex((x) => x.a === a), h: "" });
-          for (let j = poz; j < y.p; j++) if (!this.durum[j]) this.durum[j] = a2 - a1 <= 2 && E[j].a >= 0 ? 3 : 0;
+          if (!affet && a2 - a1 <= 2) for (let a = a1; a < a2; a++) if (a >= 0) yeni.push({ tur: "ayet", i: E.findIndex((x) => x.a === a), h: "" });
+          for (let j = poz; j < y.p; j++) if (!this.durum[j]) this.durum[j] = !affet && a2 - a1 <= 2 && E[j].a >= 0 ? 3 : 0;
         }
         poz = y.p; ops = hizala(E, poz, H, T);
       } else if (kotu(ops) > H.length * 0.8) {
         return { poz: this.poz, yeni: [], kayip: true }; // anlaşılamadı: hiçbir şey kaydetme
       } else kayip = true;
     }
-    let atlananAyet = null;
+    let atlananAyet = null, eslesti = false;
     for (const o of ops) {
       const j = poz + o.j, e = E[j];
+      if (affet && !eslesti && (o.op === "D" || o.op === "I")) continue;
+      if (o.op !== "D" && o.op !== "I") eslesti = true;
       if (o.op === "D") {
         if (e.opt) continue;
         // Bütün ayet atlandıysa tek bir "ayet atlama" yaz
