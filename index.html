@@ -126,8 +126,9 @@
   @font-face { font-family: "Amiri Quran"; src: url(amiri-quran.woff2) format("woff2"); font-display: swap; }
   @font-face { font-family: "Scheherazade New"; src: url(yazi/scheherazade.woff2) format("woff2"); font-display: swap; }
   @font-face { font-family: "Noto Naskh Arabic"; src: url(yazi/noto-naskh.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: "Shaikh Hamdullah Mushaf"; src: url(yazi/hamdullah.ttf) format("truetype"); font-display: swap; }
   @font-face { font-family: "Lateef"; src: url(yazi/lateef.woff2) format("woff2"); font-display: swap; }
-  :root { --ar-font: "Scheherazade New"; --ar-boy: 28px; }
+  :root { --ar-font: "Shaikh Hamdullah Mushaf"; --ar-boy: 28px; }
   .ayar-satir { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .chip { background: var(--bg); border: 1px solid var(--line); color: var(--text); padding: 8px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; width: auto; }
   .chip.on { background: var(--soft); color: var(--main); border-color: var(--main); }
@@ -362,7 +363,8 @@
     <label class="sub" for="yazi-tipi">Kur'an yazı tipi</label>
     <div class="row" style="margin-top:6px">
       <select id="yazi-tipi" style="flex:1">
-        <option value="Scheherazade New">Scheherazade (net, Türk mushafına yakın)</option>
+        <option value="Shaikh Hamdullah Mushaf">Şeyh Hamdullah (Türk mushafı)</option>
+        <option value="Scheherazade New">Scheherazade (net)</option>
         <option value="Amiri Quran">Amiri (Medine mushafı)</option>
         <option value="Noto Naskh Arabic">Noto Nesih (sade)</option>
         <option value="Lateef">Latif (geniş)</option>
@@ -775,7 +777,7 @@ $("sureler").onclick = (e) => {
 $("ara").oninput = sureCiz;
 // Yazı tipi ve boyutu (cihaza özel değil, hesapla eşitlenir)
 function yaziUygula() {
-  const y = D.yazi || {}, tip = y.tip || "Scheherazade New", boy = y.boy || 28; // varsayılan: Türk mushafına en yakın
+  const y = D.yazi || {}, tip = y.tip || "Shaikh Hamdullah Mushaf", boy = y.boy || 28; // varsayılan: Türk mushafına en yakın
   document.documentElement.style.setProperty("--ar-font", '"' + tip + '"');
   document.documentElement.style.setProperty("--ar-boy", boy + "px");
   if (document.activeElement !== $("yazi-tipi")) $("yazi-tipi").value = tip;
