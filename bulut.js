@@ -22,6 +22,12 @@
     d.sifir = sifir;
     d.silinen = [...new Set([...(yeni.silinen || []), ...(eski.silinen || [])])].slice(-500);
     const silinen = new Set(d.silinen);
+    // Kaldığın yer ve okuma kayıtları en son okuma yapılan cihazdan alınır (eski kayıtla açılan cihaz geri götüremez)
+    const yz = yeni.okumaZaman || 0, ez = eski.okumaZaman || 0;
+    const ilerleme = (x) => (x.hatimler || []).length * 10000 + (x.sayfa || 0);
+    if (ez > yz || (!ez && !yz && ilerleme(eski) > ilerleme(yeni))) {
+      for (const k of ["sayfa", "baslangic", "hatimler", "gunluk", "sayfaGun", "okumaZaman"]) if (eski[k] !== undefined) d[k] = JSON.parse(JSON.stringify(eski[k]));
+    }
     const ekle = (liste, anahtar, tamami) => {
       const var_ = new Set((d[liste] || []).map(anahtar));
       const ek = (eski[liste] || []).filter((x) => x.t > sifir && !var_.has(anahtar(x)) && !silinen.has(anahtar(x)));

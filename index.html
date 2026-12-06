@@ -558,6 +558,7 @@ function oku(n, g) {
   if (n <= 0) return;
   const once = JSON.stringify(D);
   g = g || bugun();
+  D.okumaZaman = Date.now();
   D.gunluk[g] = (D.gunluk[g] || 0) + n;
   D.sayfaGun = D.sayfaGun || {};
   let bitti = false;
@@ -576,6 +577,7 @@ function oku(n, g) {
 }
 function yerDegistir(s, mesaj) { // okuma sayılmaz, sadece yer imi
   const once = JSON.stringify(D);
+  D.okumaZaman = Date.now();
   D.sayfa = Math.max(0, Math.min(TOPLAM_SAYFA - 1, s - 1));
   kaydet(); ciz(); toast(mesaj, once);
 }
@@ -587,7 +589,7 @@ function toast(m, once) {
   $("toast").style.display = "flex";
   clearTimeout(toast.t); toast.t = setTimeout(() => { $("toast").style.display = "none"; geriAl = null; }, 4000);
 }
-$("geri").onclick = () => { if (geriAl) { D = JSON.parse(geriAl); kaydet(); ciz(); } $("toast").style.display = "none"; geriAl = null; };
+$("geri").onclick = () => { if (geriAl) { D = JSON.parse(geriAl); D.okumaZaman = Date.now(); kaydet(); ciz(); } $("toast").style.display = "none"; geriAl = null; };
 
 function kutla() {
   const h = D.hatimler[D.hatimler.length - 1];
@@ -616,7 +618,9 @@ function hedefGunleri() {
   let kesir = 0;
   if (D.dinle && D.dinle.sure && sayfaNo(D.dinle.sure, D.dinle.ayet || 1) === siradaki)
     kesir = (ayetSira(D.dinle.sure, D.dinle.ayet || 1) - ayetSira(...SAYFALAR[siradaki - 1])) / sayfaAyetSayisi(siradaki);
-  const ilerlemeTam = hatimSonra * TOPLAM_SAYFA + D.sayfa + kesir - (basSayfa - 1);
+  // Kaldığın yer ile kaydedilen okumadan (günlük toplam) hangisi fazlaysa o: biri eksik kalsa da ilerleme kaybolmaz
+  const konumla = hatimSonra * TOPLAM_SAYFA + D.sayfa + kesir - (basSayfa - 1);
+  const ilerlemeTam = Math.max(konumla, okunan);
   const ilerleme = Math.round(ilerlemeTam * 10) / 10; // başlangıçtan beri okunan sayfa
   const hedefSayfa = ((basSayfa - 1 + gun * D.hedef - 1) % TOPLAM_SAYFA) + 1; // bugün sonunda bitmiş olması gereken sayfa
   return { bas, satir, beklenen: gun * D.hedef, okunan: ilerleme, fark: Math.round(ilerlemeTam - gun * D.hedef), basSayfa, hedefSayfa, siradaki };
@@ -649,7 +653,7 @@ function ciz() {
   $("st-hatim").textContent = D.hatimler.length;
   const hg = hedefGunleri();
   // Hedef ve gerçek ibresi: hedefe göre bugün sonunda nerede olman gerektiği / nerede olduğun
-  const gercek = hg.siradaki ? Math.min(TOPLAM_SAYFA, s + (hg.okunan - Math.floor(hg.okunan))) : s;
+  const gercek = hg.satir.length ? Math.max(0, Math.min(TOPLAM_SAYFA, hg.basSayfa - 1 + hg.okunan)) : s;
   const hedefYer = hg.satir.length ? Math.min(TOPLAM_SAYFA, hg.basSayfa - 1 + hg.beklenen) : s;
   $("bar").style.width = (gercek / TOPLAM_SAYFA * 100) + "%";
   $("bar-hedef").style.width = (hedefYer / TOPLAM_SAYFA * 100) + "%";
