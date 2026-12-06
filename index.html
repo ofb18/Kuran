@@ -936,7 +936,8 @@ async function sayfaAc(p, hedef, devam) {
 
 // Sade yazım: Medine mushafının özel işaretlerini Türk mushafında alışılan şekle çevirir
 // (kafa sükûn → yuvarlak sükûn, vasla elifi → düz elif, açık tenvin → normal tenvin, durak ve küçük işaretler kalkar)
-const SADE_DEGIS = { "ۡ": "ْ", "ٱ": "ا", "ٗ": "ٌ", "ٞ": "ً", "ٖ": "ٍ" };
+// Açık tenvinler: ٗ (U+0657) üstün, ٞ (U+065E) ötre, ٖ (U+0656) esre tenvinidir
+const SADE_DEGIS = { "ۡ": "ْ", "ٱ": "ا", "ٗ": "ً", "ٞ": "ٌ", "ٖ": "ٍ" };
 function yaz(t) {
   if (D.yazi && D.yazi.sade === false) return t;
   return t.replace(/[ۡٱٖٗٞ]/g, (c) => SADE_DEGIS[c]).replace(/[ۖۗۘۙۚۛۜ۞ۭ۟۠ۢ]/g, "");
