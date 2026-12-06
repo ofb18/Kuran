@@ -840,17 +840,21 @@ function baslat() {
   dinleBaslat();
 }
 function dinleBaslat() {
-  const mobil = /Android|iPhone|iPad/i.test(navigator.userAgent);
   rec = new SR();
-  rec.lang = "ar-SA"; rec.interimResults = true; rec.continuous = !mobil; rec.maxAlternatives = 1;
+  // Kesintisiz: her cümlede kapanıp açılmaz, telefonun "dıt" sesi çıkmaz
+  rec.lang = "ar-SA"; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
   const bitenler = new Set();
+  // Android Chrome sürekli modda bazen önceki sonuçları da tekrar gönderir: sadece yeni kısmı al
+  let sonFinal = "";
+  const yeniKisim = (t) => { t = t.trim(); return sonFinal && t.startsWith(sonFinal) ? t.slice(sonFinal.length).trim() : t; };
   rec.onresult = (e) => {
     let ara = "";
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const t = e.results[i][0].transcript;
       if (!dinliyor) return; // düzeltme sesi başladıysa gerisini dinleme
-      if (e.results[i].isFinal) { if (!bitenler.has(i)) { bitenler.add(i); isle(t); } }
-      else ara += " " + t;
+      if (e.results[i].isFinal) {
+        if (!bitenler.has(i)) { bitenler.add(i); const ek = yeniKisim(t); sonFinal = t.trim(); if (ek) isle(ek); }
+      } else ara += " " + yeniKisim(t);
     }
     if (ara.trim() && A && dinliyor) {
       const r = A.ot.uygula(ara, false); // sadece önizleme: hata yazılmaz
