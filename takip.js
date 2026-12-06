@@ -52,8 +52,38 @@
       });
       ayetTok.push(toks);
     });
+    tecvit(liste);
     return { liste, ayetTok };
   }
+
+  // Tecvit: kelime sonu nûn-ı sâkin ya da tenvin ve sonraki kelime idğam (ي ر م ل و ن) ya da iklab (ب) harfiyle
+  // başlıyorsa okunuşu değişir: "وَإِن يَأۡتُوكُمۡ" → "وَإِيَّأۡتُوكُمۡ". Bu okunuşları da doğru say.
+  const TENVIN = /[\u064B-\u064D\u0656\u0657\u065E\u08F0-\u08F2]/;
+  const HAREKE = /[\u064E-\u0651]/;
+  function tecvit(liste) {
+    for (let i = 0; i + 1 < liste.length; i++) {
+      const x = liste[i], s = x.s, n = liste[i + 1].s, ilk = n[0];
+      if (!s || !n) continue;
+      const son = x.t.lastIndexOf("ن");
+      const sakin = s.endsWith("ن") && son >= 0 && !HAREKE.test(x.t.slice(son + 1));
+      const tenvin = TENVIN.test(x.t);
+      if (!sakin && !tenvin) continue;
+      const govde = sakin ? s.slice(0, -1) : s;
+      const alt = [];
+      if ("يرملون".includes(ilk)) {
+        alt.push(govde, govde + ilk);            // "واي", "وا"
+        x.bir = govde + n;                        // tek kelime duyulursa: "وايأتوكم"
+        if (ilk !== "ن") x.bir2 = govde + ilk + n; // şeddeyle: "وايياتوكم"
+      } else if (ilk === "ب") {
+        alt.push(govde + "م", govde);             // iklab: "من بعد" → "مم بعد"
+        x.bir = govde + "م" + n;
+      }
+      if (alt.length) x.alt = alt.filter((a) => a && a !== s);
+    }
+    return liste;
+  }
+  // Beklenen kelimeyle benzerlik: tecvitli okunuşları da dener
+  const eb = (h, e) => { let b = benzer(h, e.s); if (e.alt) for (const a of e.alt) { const c = benzer(h, a); if (c > b) b = c; } return b; };
 
   // Ayet kimliği: sayfa görünümünde birden çok sure olabilir, o yüzden varsa küresel ayet sırası (g) kullanılır
   const ak = (x) => (x.g !== undefined ? x.g : x.a);
@@ -67,7 +97,7 @@
     const C = Array.from({ length: m + 1 }, () => new Float64Array(W + 1).fill(INF));
     const B = Array.from({ length: m + 1 }, () => new Array(W + 1));
     C[0][0] = 0;
-    const sim = (h, j) => benzer(h, E[poz + j].s);
+    const sim = (h, j) => eb(h, E[poz + j]);
     const esCost = (s) => s >= T ? 0 : s >= 0.4 ? 0.6 : 0.95;
     for (let i = 0; i <= m; i++) for (let j = 0; j <= W; j++) {
       const c = C[i][j]; if (c >= INF) continue;
@@ -76,7 +106,12 @@
       if (i < m) dene(i + 1, j, 1, "I"); // fazladan duyulan kelime
       if (i < m && j < W) { const s = sim(H[i], j); dene(i + 1, j + 1, esCost(s), "M", s); }
       if (i + 1 < m && j < W) { const s = sim(H[i] + H[i + 1], j); if (s >= T) dene(i + 2, j + 1, 0.05, "M2", s); }
-      if (i < m && j + 1 < W) { const s = benzer(H[i], E[poz + j].s + E[poz + j + 1].s); if (s >= T) dene(i + 1, j + 2, 0.05, "E2", s); }
+      if (i < m && j + 1 < W) {
+        const e = E[poz + j];
+        let s = benzer(H[i], e.s + E[poz + j + 1].s);
+        if (e.bir) s = Math.max(s, benzer(H[i], e.bir), e.bir2 ? benzer(H[i], e.bir2) : 0);
+        if (s >= T) dene(i + 1, j + 2, 0.05, "E2", s);
+      }
     }
     // Tüm duyulanlar tüketilmeli; beklenende herhangi bir yerde durulabilir
     let enj = 0;
@@ -94,7 +129,7 @@
     let en = -1, enP = 0;
     for (let p = 0; p < E.length; p++) {
       let say = 0;
-      for (let k = 0; k < H.length && p + k < E.length; k++) if (benzer(H[k], E[p + k].s) >= T) say++;
+      for (let k = 0; k < H.length && p + k < E.length; k++) if (eb(H[k], E[p + k]) >= T) say++;
       if (say > enP) { enP = say; en = p; }
     }
     return { p: en, puan: enP / H.length };
@@ -116,14 +151,21 @@
     let dua = this.dua ? { ...this.dua } : null;
     H = H.filter((h) => {
       if (dua) {
-        if (benzer(h, DUALAR[dua.d][dua.k]) >= T) { dua.k++; if (dua.k >= DUALAR[dua.d].length) dua = null; return false; }
+        // Tanıma kelimeleri birleştirebilir ya da birini kaçırabilir: "بسمالله", "بسم الرحمن"
+        const x = DUALAR[dua.d], k = dua.k, t = Math.min(T, 0.65);
+        const adim = benzer(h, x[k]) >= t ? 1 : k + 1 < x.length && (benzer(h, x[k] + x[k + 1]) >= t || benzer(h, x[k + 1]) >= t) ? 2
+          : k + 2 < x.length && benzer(h, x[k] + x[k + 1] + x[k + 2]) >= t ? 3 : 0;
+        if (adim) { dua.k += adim; if (dua.k >= x.length) dua = null; return false; }
         dua = null;
       }
       const e = E[this.poz];
-      if (e && e.a === -1) return true; // surenin besmelesi metinde var, normal takip et
-      if (e && benzer(h, e.s) >= T) return true;
-      const d = DUALAR.findIndex((x) => benzer(h, x[0]) >= T);
+      if (e && eb(h, e) >= T) return true;
+      // Surenin besmelesi metinde varsa besmele takip edilir; eûzü her zaman ayıklanır
+      const izin = (i) => !(i === 0 && e && e.a === -1);
+      let d = DUALAR.findIndex((x, i) => izin(i) && benzer(h, x[0]) >= T);
       if (d >= 0) { dua = { d, k: 1 }; return false; }
+      d = DUALAR.findIndex((x, i) => izin(i) && benzer(h, x[0] + x[1]) >= T); // "بسمالله"
+      if (d >= 0) { dua = { d, k: 2 }; return false; }
       return true;
     });
     if (kaydet) this.dua = dua;
@@ -134,9 +176,9 @@
     let geri = false;
     const sh = this.sonHata;
     if (sh >= 0 && sh < poz && poz - sh <= 4) {
-      const ileri = poz < E.length ? benzer(H[0], E[poz].s) : 0;
+      const ileri = poz < E.length ? eb(H[0], E[poz]) : 0;
       for (let q = sh; q >= Math.max(0, sh - 3); q--) {
-        const b = benzer(H[0], E[q].s);
+        const b = eb(H[0], E[q]);
         if (b >= T) { if (!(ileri >= T && ileri >= b)) { geri = true; poz = q; } break; }
       }
     }
@@ -174,7 +216,7 @@
       } else if (o.op === "I") {
         const h = H[o.i];
         const bas = Math.max(0, poz + o.j - 8);
-        const k = E.slice(bas, poz + o.j + 1).findIndex((x) => benzer(h, x.s) >= T);
+        const k = E.slice(bas, poz + o.j + 1).findIndex((x) => eb(h, x) >= T);
         if (k < 0) yeni.push({ tur: "fazla", i: Math.min(E.length - 1, poz + o.j), h });
         else if (!(yeni.length && yeni[yeni.length - 1].tur === "tekrar")) yeni.push({ tur: "tekrar", i: bas + k, h }); // ardışık tekrarlar tek sayılır
       } else if (o.op === "M" && o.x < T) {
@@ -201,6 +243,6 @@
     return { poz: yeniPoz, yeni, kayip, duzeltilen };
   };
 
-  const api = { sade, benzer, kelimeler, hizala, yerBul, Oturum, ESIK };
+  const api = { sade, benzer, eb, tecvit, kelimeler, hizala, yerBul, Oturum, ESIK };
   if (typeof module !== "undefined") module.exports = api; else kok.Takip = api;
 })(this);
