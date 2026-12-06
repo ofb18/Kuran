@@ -32,6 +32,8 @@
 
   const MUKATTAA = new Set(["الم", "المص", "الر", "المر", "كهيعص", "طه", "طسم", "طس", "يس", "ص", "حم", "عسق", "ق", "ن"]);
   const BESMELE = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ";
+  // Okumaya başlarken söylenen dualar: metinde yoksa hata sayılmaz (sure ortasından başlarken, Tevbe'de)
+  const DUALAR = [BESMELE, "أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ"].map((d) => d.split(" ").map(sade));
 
   // Sure metninden beklenen kelime listesi. tokenler: ekranda gösterilecek parçalar (ayet ayet)
   function kelimeler(sureNo, ayetler) {
@@ -104,12 +106,28 @@
     this.durum = new Array(E.length).fill(0); // 0 bekliyor, 1 doğru, 2 hata (harf/yanlış), 3 atlandı, 4 hata sonradan düzeltildi
     this.hatalar = []; this.dogru = 0; this.kelime = 0;
     this.sonHata = -1; // en son hatalı kelime: okuyucu geri dönüp düzeltirse yakalamak için
+    this.dua = null; // yarıda kalmış besmele/eûzü eşleşmesi: { d: dua no, k: sıradaki kelime }
   }
   // affet: hoca düzeltirken duyulmayan kelimeler için baştaki atlama/fazlalık hata sayılmaz
   Oturum.prototype.uygula = function (metin, kaydet, affet) {
-    const H = String(metin).split(/\s+/).map(sade).filter(Boolean);
-    if (!H.length || this.poz >= this.E.length) return { poz: this.poz, yeni: [], kayip: false };
     const E = this.E, T = this.T;
+    let H = String(metin).split(/\s+/).map(sade).filter(Boolean);
+    // Besmele ve eûzüyü ayıkla (kelime kelime gelse de): beklenen yer zaten besmele değilse
+    let dua = this.dua ? { ...this.dua } : null;
+    H = H.filter((h) => {
+      if (dua) {
+        if (benzer(h, DUALAR[dua.d][dua.k]) >= T) { dua.k++; if (dua.k >= DUALAR[dua.d].length) dua = null; return false; }
+        dua = null;
+      }
+      const e = E[this.poz];
+      if (e && e.a === -1) return true; // surenin besmelesi metinde var, normal takip et
+      if (e && benzer(h, e.s) >= T) return true;
+      const d = DUALAR.findIndex((x) => benzer(h, x[0]) >= T);
+      if (d >= 0) { dua = { d, k: 1 }; return false; }
+      return true;
+    });
+    if (kaydet) this.dua = dua;
+    if (!H.length || this.poz >= this.E.length) return { poz: this.poz, yeni: [], kayip: false, duzeltilen: [] };
     let poz = this.poz;
     // Hatadan sonra geri dönüş: duyulan ilk kelime son hatalı kelimeye (ya da en fazla 3 öncesine) uyuyorsa
     // okuyucu düzeltmek için tekrar ediyordur; takibi oraya al, sıradaki kelimeyi bekleme
