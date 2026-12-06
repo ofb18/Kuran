@@ -650,7 +650,7 @@ function sureCiz() {
     const e = D.ezber[i + 1] || 0;
     return `<li class="sure ${i === si ? "burada" : ""}" data-i="${i}"><div class="no">${i + 1}</div>
       <div class="ad"><b>${x[0]}</b><span class="sub">${x[1]} ayet · s. ${x[2]}${i === si ? " · 📍 buradasın" : ""}</span></div>
-      <button class="ez e${e}" data-ez="${i + 1}">${etiket[e]}</button></li>`;
+      <button class="ez e${e}" data-ez="${i + 1}">${etiket[e]}${e === 1 && D.ezberAyet && D.ezberAyet[i + 1] ? " " + Object.keys(D.ezberAyet[i + 1]).length + "/" + x[1] : ""}</button></li>`;
   }).join("");
   const ez = Object.values(D.ezber).filter((v) => v === 2).length, cal = Object.values(D.ezber).filter((v) => v === 1).length;
   $("ezber-ozet").textContent = "Ezber: " + ez + " sure tamam" + (cal ? ", " + cal + " sure çalışılıyor" : "") + " · Sureye dokun: ayet ve sayfa seç, oradan devam et";
@@ -1061,6 +1061,31 @@ function dogruUyar(x) {
   $("uyari").className = "uyari yesil"; $("uyari").style.display = "block";
   clearTimeout(uyar.t); uyar.t = setTimeout(() => $("uyari").style.display = "none", 1800);
 }
+// Ezber modu: baştan sona hatasız okunan ayet ezberlendi sayılır; surenin bütün ayetleri tamamlanınca sure ezberlenmiş olur
+function ezberIsle() {
+  if (!D.dinle.gizle || !A) return;
+  const ot = A.ot, L = A.liste, gruplar = {};
+  for (let i = 0; i < Math.min(ot.poz, L.length); i++) { const x = L[i]; if (x.a < 0) continue; (gruplar[x.su + ":" + x.a] = gruplar[x.su + ":" + x.a] || []).push(i); }
+  D.ezberAyet = D.ezberAyet || {};
+  const biten = [];
+  for (const [k, ids] of Object.entries(gruplar)) {
+    const son = ids[ids.length - 1];
+    if (son >= ot.poz) continue; // ayet henüz bitmedi
+    if (ids.some((i) => ot.durum[i] === 0 && !L[i].opt)) continue; // ayetin tamamı bu oturumda okunmadı
+    const [su, a] = k.split(":").map(Number), ay = a + 1;
+    const hatasiz = ids.every((i) => ot.durum[i] === 1 || (L[i].opt && ot.durum[i] === 0));
+    const m = D.ezberAyet[su] = D.ezberAyet[su] || {};
+    if (hatasiz) m[ay] = 1; else delete m[ay];
+    const say = Object.keys(m).length;
+    if (say >= SURELER[su - 1][1] && D.ezber[su] !== 2) { D.ezber[su] = 2; biten.push(su); }
+    else if (say && !D.ezber[su]) D.ezber[su] = 1;
+  }
+  if (biten.length) {
+    $("uyari").textContent = "🎉 " + biten.map((su) => SURELER[su - 1][0]).join(", ") + " suresini ezberledin! Maşallah";
+    $("uyari").className = "uyari yesil"; $("uyari").style.display = "block";
+    clearTimeout(uyar.t); uyar.t = setTimeout(() => $("uyari").style.display = "none", 5000);
+  }
+}
 function isle(metin) {
   const r = A.ot.uygula(metin, true, A.affet); A.affet = false;
   const simdiZaman = Date.now();
@@ -1078,7 +1103,7 @@ function isle(metin) {
   }
   if (D.hatalar.length > 3000) D.hatalar.splice(0, D.hatalar.length - 3000);
   const x = A.liste[Math.min(A.ot.poz, A.liste.length - 1)];
-  D.dinle.sure = x.su; D.dinle.ayet = Math.max(1, x.a + 1); kaydet();
+  D.dinle.sure = x.su; D.dinle.ayet = Math.max(1, x.a + 1); ezberIsle(); kaydet();
   boya(); simdi(A.ot.poz, true);
   if (A.ot.poz >= A.liste.length) {
     if (A.p < TOPLAM_SAYFA && $("mik").classList.contains("on")) { oturumBitir(true); toast("Sayfa " + A.p + " bitti, sayfa " + (A.p + 1) + " açıldı"); sayfaAc(A.p + 1, null, true); }
