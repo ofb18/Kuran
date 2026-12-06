@@ -954,19 +954,44 @@ function dinleBaslat() {
   // Android Chrome sürekli modda bazen önceki sonuçları da tekrar gönderir: sadece yeni kısmı al
   let sonFinal = "";
   const yeniKisim = (t) => { t = t.trim(); return sonFinal && t.startsWith(sonFinal) ? t.slice(sonFinal.length).trim() : t; };
+  // Anında kontrol: cümlenin bitmesini (isFinal) beklemeden, ara sonuçta art arda iki kez aynı duyulan
+  // kelimeler hemen işlenir. Son kelime hâlâ söyleniyor olabilir; o, sonraki kelime gelince ya da kısa bir sessizlikte işlenir.
+  let islenen = 0, onceki = [], bekle = null, ayni = 0;
+  const kelimelereAyir = (s) => s.split(/\s+/).filter(Boolean);
+  const isleAra = (hazir) => {
+    if (hazir <= islenen) return;
+    const parca = onceki.slice(islenen, hazir).join(" ");
+    islenen = hazir;
+    if (!hocaOkuyor && dinliyor && A) isle(parca);
+  };
   rec.onresult = (e) => {
     let ara = "";
+    clearTimeout(bekle);
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const t = e.results[i][0].transcript;
       if (!dinliyor) return; // düzeltme sesi başladıysa gerisini dinleme
       if (e.results[i].isFinal) {
-        if (!bitenler.has(i)) { bitenler.add(i); const ek = yeniKisim(t); sonFinal = t.trim(); if (ek && !hocaOkuyor) isle(ek); }
-      } else if (!hocaOkuyor) ara += " " + yeniKisim(t);
+        if (!bitenler.has(i)) {
+          bitenler.add(i);
+          const kalan = kelimelereAyir(yeniKisim(t)).slice(islenen).join(" ");
+          sonFinal = t.trim(); islenen = 0; onceki = [];
+          if (kalan && !hocaOkuyor) isle(kalan);
+        }
+      } else ara += " " + yeniKisim(t);
     }
-    if (ara.trim() && A && dinliyor) {
-      const r = A.ot.uygula(ara, false); // sadece önizleme: hata yazılmaz
-      simdi(r.poz, false); $("duyulan").textContent = ara.trim();
-    }
+    if (!ara.trim() || !A || !dinliyor) return;
+    const H = kelimelereAyir(ara);
+    let ortak = 0;
+    while (ortak < H.length && ortak < onceki.length && H[ortak] === onceki[ortak]) ortak++;
+    ayni = ortak === H.length && H.length === onceki.length ? ayni + 1 : 0;
+    onceki = H;
+    // Son kelime üç ara sonuçta da aynı geldiyse söylenmesi bitmiştir: onu da hemen işle
+    isleAra(ayni >= 2 ? H.length : Math.min(ortak, H.length - 1));
+    // Kısa sessizlikte son kelimeyi de beklemeden işle
+    bekle = setTimeout(() => isleAra(onceki.length), 600);
+    if (hocaOkuyor) return;
+    const r = A.ot.uygula(H.slice(islenen).join(" "), false); // kalan kısım için sadece önizleme
+    simdi(r.poz, false); $("duyulan").textContent = ara.trim();
   };
   rec.onerror = (e) => {
     if (e.error === "not-allowed" || e.error === "service-not-allowed") {
