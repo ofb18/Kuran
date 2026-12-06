@@ -389,7 +389,7 @@
 
 <nav>
   <button data-s="bugun" class="on"><span>📖</span>Bugün</button>
-  <button data-s="dinle"><span>🎙️</span>Dinle</button>
+  <button data-s="dinle" hidden><span>🎙️</span>Dinle</button>
   <button data-s="hatim"><span>🕋</span>Hatim</button>
   <button data-s="sure"><span>📜</span>Kur'an</button>
   <button data-s="ayar"><span>📊</span>Geçmiş</button>
@@ -793,7 +793,8 @@ $("hedef").onchange = () => { const v = parseInt($("hedef").value, 10); if (v >=
 function sekme(ad) { document.querySelector(`nav button[data-s="${ad}"]`).click(); }
 document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
   if (b.dataset.s === "dinle" && !A) dinleAc(D.dinle.sure || sureBul(Math.min(D.sayfa + 1, TOPLAM_SAYFA)) + 1, D.dinle.sure ? D.dinle.ayet : 1);
-  document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b));
+  // Okuma ekranının alt menüde sekmesi yok: açıkken Kur'an sekmesi seçili görünür
+  document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b || (b.dataset.s === "dinle" && x.dataset.s === "sure")));
   document.querySelectorAll("section").forEach((x) => x.classList.toggle("on", x.id === "s-" + b.dataset.s));
   scrollTo(0, 0);
 });
