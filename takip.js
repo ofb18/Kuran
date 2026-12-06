@@ -142,6 +142,10 @@
     this.hatalar = []; this.dogru = 0; this.kelime = 0;
     this.sonHata = -1; // en son hatalı kelime: okuyucu geri dönüp düzeltirse yakalamak için
     this.dua = null; // yarıda kalmış besmele/eûzü eşleşmesi: { d: dua no, k: sıradaki kelime }
+    // Uymayan son kelimeler hemen hata sayılmaz, sonraki kelimelerle birlikte değerlendirilir:
+    // okuyucu başka yerden başladıysa 3 kelimede yeri bulunur; gerçekten yanlışsa bir sonraki kelimede uyarılır
+    this.bekleyen = [];
+    this.kilit = false; // takip okuyucuyu yakaladı mı (ilk doğru eşleşmeden sonra true)
   }
   // affet: hoca düzeltirken duyulmayan kelimeler için baştaki atlama/fazlalık hata sayılmaz
   Oturum.prototype.uygula = function (metin, kaydet, affet) {
@@ -169,15 +173,22 @@
       return true;
     });
     if (kaydet) this.dua = dua;
+    let eskiBekleyen = this.bekleyen;
+    let poz = this.poz, kendiDuzeltti = false;
+    // Bekleyen (uymayan) kelimeden sonra okuyucu 1-3 kelime geri dönüp tekrar okuyorsa kendi düzeltmiştir:
+    // bekleyeni hata saymadan at, takibi o kelimeye al
+    if (eskiBekleyen.length && H.length && this.kilit && !(poz < E.length && eb(H[0], E[poz]) >= T)) {
+      for (let q = poz - 1; q >= Math.max(0, poz - 3); q--) if (eb(H[0], E[q]) >= T) { poz = q; kendiDuzeltti = true; break; }
+    }
+    if (kendiDuzeltti) eskiBekleyen = []; else H = eskiBekleyen.concat(H);
     if (!H.length || this.poz >= this.E.length) return { poz: this.poz, yeni: [], kayip: false, duzeltilen: [] };
-    let poz = this.poz;
     // Hatadan sonra geri dönüş: duyulan ilk kelime son hatalı kelimeye (ya da en fazla 3 öncesine) uyuyorsa
     // okuyucu düzeltmek için tekrar ediyordur; takibi oraya al, sıradaki kelimeyi bekleme
-    let geri = false;
-    const sh = this.sonHata;
-    if (sh >= 0 && sh < poz && poz - sh <= 4) {
+    let geri = kendiDuzeltti;
+    const sh = kendiDuzeltti ? -1 : this.sonHata;
+    if (sh >= 0 && sh < poz && poz - sh <= 6) {
       const ileri = poz < E.length ? eb(H[0], E[poz]) : 0;
-      for (let q = sh; q >= Math.max(0, sh - 3); q--) {
+      for (let q = sh; q >= Math.max(0, sh - 5); q--) {
         const b = eb(H[0], E[q]);
         if (b >= T) { if (!(ileri >= T && ileri >= b)) { geri = true; poz = q; } break; }
       }
@@ -189,7 +200,7 @@
     if (!geri && H.length >= 3 && kotu(ops) > H.length * 0.6) {
       const y = yerBul(E, H, T);
       if (y.puan >= 0.6 && y.p !== poz) {
-        if (kaydet && y.p > poz) {
+        if (kaydet && y.p > poz && this.kilit) { // başlangıçta yer aramak atlama sayılmaz
           // İleri atladıysa: arada kalan ayetleri "ayet atlama" say (en fazla 2 ayet; daha uzaksa bilinçli geçiştir)
           const a1 = ak(E[poz]), a2 = ak(E[y.p]);
           if (!affet && a2 - a1 <= 2) for (let a = a1; a < a2; a++) if (a >= 0) { const i = E.findIndex((x) => ak(x) === a); if (i >= 0) yeni.push({ tur: "ayet", i, h: "" }); }
@@ -197,8 +208,20 @@
         }
         poz = y.p; ops = hizala(E, poz, H, T);
       } else if (kotu(ops) > H.length * 0.8) {
-        return { poz: this.poz, yeni: [], kayip: true }; // anlaşılamadı: hiçbir şey kaydetme
+        if (kaydet) { this.bekleyen = []; this.kilit = false; }
+        return { poz: this.poz, yeni: [], kayip: true, duzeltilen: [] }; // anlaşılamadı: hiçbir şey kaydetme
       } else kayip = true;
+    }
+    // Sondaki uymayan kelimeleri (en fazla 2) beklet; takip kilitlenmediyse telaffuz farkını da beklet
+    let bekle = [];
+    if (!geri) {
+      let k = ops.length, bas = H.length;
+      while (k > 0) {
+        const o = ops[k - 1];
+        const kotuOp = o.op === "I" || (o.op === "M" && o.x < T && (o.x < 0.4 || !this.kilit));
+        if (o.op === "D" || kotuOp) { k--; if (o.op !== "D") bas = Math.min(bas, o.i); } else break;
+      }
+      if (bas < H.length && H.length - bas < 3) { bekle = H.slice(bas); ops = ops.slice(0, k); }
     }
     let atlananAyet = null, eslesti = false;
     const duzeltilen = [];
@@ -214,6 +237,7 @@
         else yeni.push({ tur: "atlama", i: j, h: "" });
         if (kaydet) this.durum[j] = 3;
       } else if (o.op === "I") {
+        if (o.i < eskiBekleyen.length && ops.some((p) => p.i > o.i && p.op !== "D" && p.op !== "I")) continue; // yanlış başlayıp hemen düzeltti
         const h = H[o.i];
         const bas = Math.max(0, poz + o.j - 8);
         const k = E.slice(bas, poz + o.j + 1).findIndex((x) => eb(h, x) >= T);
@@ -236,11 +260,13 @@
       if (duzeltilen.includes(this.sonHata)) this.sonHata = -1;
       for (const h of yeni) if (h.tur !== "fazla" && h.tur !== "tekrar") this.sonHata = Math.max(this.sonHata, h.i);
       for (const k of duzeltilen) { const h = this.hatalar.find((x) => x.i === k && !x.duzeldi); if (h) h.duzeldi = true; }
-      this.kelime += H.length;
+      this.kelime += H.length - eskiBekleyen.length;
+      this.bekleyen = bekle;
+      if (ops.some((o) => o.op === "M2" || o.op === "E2" || (o.op === "M" && o.x >= T))) this.kilit = true;
       this.dogru += ops.filter((o) => o.op === "M2" || o.op === "E2" || (o.op === "M" && o.x >= T)).length;
       this.hatalar.push(...yeni);
     }
-    return { poz: yeniPoz, yeni, kayip, duzeltilen };
+    return { poz: yeniPoz, yeni, kayip, duzeltilen, bekliyor: bekle.length };
   };
 
   const api = { sade, benzer, eb, tecvit, kelimeler, hizala, yerBul, Oturum, ESIK };
