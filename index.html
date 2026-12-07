@@ -153,7 +153,7 @@
 
   .toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     background: #1c1917; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 15px; display: none; gap: 14px;
-    align-items: center; z-index: 9; white-space: nowrap; box-shadow: 0 4px 16px #0004; }
+    align-items: center; z-index: 30; white-space: nowrap; box-shadow: 0 4px 16px #0004; max-width: calc(100vw - 24px); }
   .toast button { background: none; color: #5eead4; font-weight: 700; padding: 0; }
   .kutlama { position: fixed; inset: 0; background: #000a; display: none; place-items: center; z-index: 10; padding: 24px; }
   .kutlama .card { text-align: center; max-width: 340px; }
@@ -201,7 +201,9 @@
   .mushaf .k.calan { background: #fef3c7; box-shadow: 0 0 0 2px var(--gold); color: var(--text); }
   .menu { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 18px 18px 0 0; z-index: 11; display: none;
     padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 24px #0003; }
-  #sheet { max-height: 85vh; overflow: auto; }
+  #sheet { max-height: 85vh; overflow-y: auto; overflow-x: hidden; }
+  .menu { max-width: 560px; margin: 0 auto; }
+  #sheet label { min-width: 0; }
   .menu .ar { font-size: 30px; text-align: center; margin-bottom: 8px; }
   .menu > button, #sheet-d > button { display: block; width: 100%; text-align: left; margin-top: 8px; }
   .dinle-btn { flex: none; background: var(--soft); color: var(--main); width: 40px; height: 40px; border-radius: 50%; font-size: 18px; }
@@ -288,11 +290,12 @@
       <button class="btn2" id="d-onceki" style="flex:none;padding:10px 14px" aria-label="Önceki sayfa">▶</button>
     </div>
     </div>
+    <div class="sub">Hata olunca</div>
+    <div class="seg" id="o-mod" style="margin:6px 0 10px"><button data-m="anlik">🔊 Anında düzelt</button><button data-m="isaretle">🖍️ Sadece işaretle</button></div>
+    <div class="sub" id="o-mod-not" style="margin-bottom:8px"></div>
     <div class="ayar-satir">
       <button class="chip" id="o-gizle">🙈 Ezber modu</button>
       <button class="chip" id="o-meal">📘 Meal</button>
-      <button class="chip" id="o-ses">🔔 Sesli uyarı</button>
-      <button class="chip" id="o-duzelt">🔊 Doğrusunu oku</button>
       <select id="o-has" class="chip" aria-label="Hassasiyet">
         <option value="dusuk">Hoşgörülü</option><option value="normal">Normal</option><option value="yuksek">Sıkı</option>
       </select>
@@ -305,6 +308,7 @@
       <div id="d-durum" style="font-weight:600;font-size:14px">Başlamak için mikrofona dokun</div>
       <div class="duyulan" id="duyulan"></div>
     </div>
+    <button class="btn2" id="d-hatalar" style="display:none;flex:none" aria-label="Hatalarım"></button>
     <button class="btn2" id="d-bitir" style="display:none;flex:none">Bitir</button>
   </div>
 </section>
@@ -321,11 +325,6 @@
   <h2>Cüzler</h2>
   <div class="cuz" id="cuz"></div>
   <div class="sub" style="margin-top:8px">Koyu cüzler bu hatimde okundu. Kaldığın yer, okudukça ve Bugün ekranındaki Son 10 gün listesinden sayfa seçince ilerler.</div>
-  <h2>Okuma geçmişi</h2>
-  <div class="card">
-    <div id="hedef-ozet"></div>
-    <ul class="gunler" id="gunler"></ul>
-  </div>
   <h2>Bu hatmin ayarları</h2>
   <div class="card">
     <label class="sub" for="hatim-ad">Hatmin adı</label>
@@ -438,8 +437,9 @@
     <summary><b>📋 Hata raporu</b><span class="sub">Sesli okumada en çok nerede takıldığın</span></summary>
     <div id="rapor" style="padding-bottom:12px"></div>
   </details>
-  <h2>Hesap</h2>
-  <div class="card" id="hesap">
+  <details class="tecvid">
+    <summary><b>👤 Hesap</b><span class="sub">Giriş, eşitleme</span></summary>
+  <div class="card" style="margin:0 0 12px;border:0;padding:0;box-shadow:none" id="hesap">
     <div id="h-yok">
       <div class="sub">Giriş yaparsan kayıtların hesabında saklanır; telefon, tablet ve bilgisayarda kaldığın yerden devam edersin.</div>
       <button class="btn" id="h-google" style="width:100%;margin-top:12px">Google ile giriş yap</button>
@@ -462,8 +462,10 @@
     </div>
     <div id="h-hata" class="sub" style="margin-top:8px;color:var(--danger)"></div>
   </div>
-  <h2>Görünüm</h2>
-  <div class="card">
+  </details>
+  <details class="tecvid">
+    <summary><b>🔤 Görünüm</b><span class="sub">Yazı tipi, yazım, yazı boyutu</span></summary>
+  <div class="card" style="margin:0 0 12px;border:0;padding:0;box-shadow:none">
     <label class="sub" for="yazi-tipi">Kur'an yazı tipi</label>
     <div class="row" style="margin-top:6px">
       <select id="yazi-tipi" style="flex:1">
@@ -480,8 +482,10 @@
     <input id="yazi-boy" type="range" min="20" max="48" step="2" style="width:100%;margin-top:6px">
     <div class="ar" id="yazi-ornek" style="text-align:center;margin-top:10px;line-height:2">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
   </div>
-  <div class="card">
-    <b>Yedek</b>
+  </details>
+  <details class="tecvid">
+    <summary><b>💾 Yedek</b><span class="sub">Kayıtları indir ya da geri yükle</span></summary>
+  <div class="card" style="margin:0 0 12px;border:0;padding:0;box-shadow:none">
     <div class="sub" style="margin:4px 0 10px">Kayıtlar sadece bu telefonda durur. Telefon değiştirirken yedeği al, yenisinde geri yükle.</div>
     <div class="row">
       <button class="btn2" id="yedek-al" style="flex:1">Yedeği indir</button>
@@ -489,6 +493,7 @@
     </div>
     <input type="file" id="dosya" accept="application/json,.json" hidden>
   </div>
+  </details>
   <button class="btn2" id="kur" style="width:100%;display:none;margin-bottom:12px">📲 Telefona yükle</button>
   <button class="link" id="sifirla" style="color:var(--danger)">Tüm kayıtları sil</button>
 </section>
@@ -539,7 +544,7 @@
 // ---------- Kayıt ----------
 const ANAHTAR = "kuran-takip-v1";
 const yeni = () => ({ sayfa: 0, hedef: 5, gunluk: {}, hatimler: [], baslangic: gunAnahtari(new Date()), ezber: {},
-  dinle: { sure: 0, ayet: 1, gizle: false, meal: false, ses: true, duzelt: true, has: "normal" }, oturumlar: [], hatalar: [] });
+  dinle: { sure: 0, ayet: 1, gizle: false, meal: false, ses: true, duzelt: true, mod: "anlik", has: "normal" }, oturumlar: [], hatalar: [] });
 let D = yukle();
 let geriAl = null;
 
@@ -630,19 +635,21 @@ function yeniHatimSheet() {
       <select id="yh-birim" style="width:100%;margin-top:4px"><option value="cuz">Cüzler (30 parça)</option><option value="sayfa">Sayfalar (604 parça)</option></select>
       <div class="sub" style="margin-top:8px">Grubu kurunca davet linkini paylaş; herkes okuyacağını kendisi alır, sen de dağıtabilirsin. Giriş yapmış olman gerekir.</div>
     </div>
-    <button class="btn" id="yh-tamam" style="width:100%;margin-top:14px">Hatmi başlat</button>`;
+    <div id="yh-hata" class="sub" style="color:var(--danger);margin-top:10px;white-space:normal"></div>
+    <button class="btn" id="yh-tamam" style="width:100%;margin-top:10px">Hatmi başlat</button>`;
   $("sheet-d").prepend(kutu);
   let grup = false;
   const tur = (g) => { grup = g; $("yh-kisisel").classList.toggle("on", !g); $("yh-grup").classList.toggle("on", g); $("yh-k").style.display = g ? "none" : ""; $("yh-g").style.display = g ? "" : "none"; $("yh-tamam").textContent = g ? "Grubu kur" : "Hatmi başlat"; };
   $("yh-kisisel").onclick = () => tur(false); $("yh-grup").onclick = () => tur(true);
   $("yh-tamam").onclick = async () => {
     if (grup) {
-      if (!Bulut.girisli()) { toast("Grup kurmak için önce Ayarlar'dan giriş yap"); return; }
+      $("yh-hata").textContent = "";
+      if (!Bulut.girisli()) { $("yh-hata").textContent = "Grup kurmak için önce Ayarlar → Hesap'tan giriş yap."; return; }
       const ad = $("yh-ad").value.trim() || "Grup hatmi";
       const bitis = /^\d{4}-\d{2}-\d{2}$/.test($("yh-bitis").value) ? $("yh-bitis").value : "";
       $("yh-tamam").disabled = true; $("yh-tamam").textContent = "Kuruluyor…";
       try { const gid = await Bulut.grupKur(ad, bitis, $("yh-birim").value); sheetKapat(); grupGirisi(gid, ad); grupAc(gid); toast("Grup kuruldu: davet linkini paylaş"); }
-      catch (e) { toast(e.message || "Grup kurulamadı"); $("yh-tamam").disabled = false; $("yh-tamam").textContent = "Grubu kur"; }
+      catch (e) { $("yh-hata").textContent = e.message || "Grup kurulamadı"; $("yh-tamam").disabled = false; $("yh-tamam").textContent = "Grubu kur"; }
       return;
     }
     const ad = $("yh-ad").value.trim() || "Hatim " + (D.hatimListesi.length + 1);
@@ -931,13 +938,6 @@ function ciz() {
   yaziUygula();
   if (document.activeElement !== $("hedef-bas")) { $("hedef-bas").value = hg.bas; $("hedef-bas").max = bugun(); }
   if (document.activeElement !== $("hedef-bas-sayfa")) $("hedef-bas-sayfa").value = hg.basSayfa;
-  $("hedef-ozet").innerHTML = hg.satir.length
-    ? `<div class="sub">${hg.satir.length} gün · ${String(hg.okunan).replace(".", ",")} / ${hg.beklenen} sayfa okundu · her günün okuması ve hedefe göre farkı</div>`
-    : `<div class="sub">Başlama günü henüz gelmedi.</div>`;
-  $("gunler").innerHTML = hg.satir.slice().reverse().map((g) => `<li>
-      <span>${tarihYaz(g.k)}${g.k === bugun() ? ' <span class="sub">· bugün</span>' : ""}</span>
-      <span class="${g.v >= D.hedef ? "ok" : "eksik"}">${g.v}/${D.hedef}${g.v >= D.hedef ? " ✓" : ""}</span>
-      <span class="fark ${g.v < D.hedef ? "geri" : "ileri"}">${g.v === D.hedef ? "✓" : farkYaz(g.v - D.hedef)}</span></li>`).join("");
   $("hedef-not").textContent = "Günde " + D.hedef + " sayfa ≈ " + Math.ceil(TOPLAM_SAYFA / D.hedef) + " günde bir hatim. (20 sayfa = 1 cüz → 30 günde hatim)";
 }
 
@@ -1169,15 +1169,16 @@ $("d-sure").innerHTML = SURELER.map((x, i) => `<option value="${i + 1}">${i + 1}
 function secenekCiz() {
   $("o-gizle").classList.toggle("on", D.dinle.gizle);
   $("o-meal").classList.toggle("on", D.dinle.meal);
-  $("o-ses").classList.toggle("on", D.dinle.ses);
-  $("o-duzelt").classList.toggle("on", D.dinle.duzelt);
+  document.querySelectorAll("#o-mod button").forEach((b) => b.classList.toggle("on", b.dataset.m === D.dinle.mod));
+  $("o-mod-not").textContent = D.dinle.mod === "isaretle"
+    ? "Sessizce işaretlenir; okumanı bölmez. Hatalarına alttaki ⚠️ düğmesinden istediğin zaman bakarsın."
+    : "Hoca hatalı kelimenin doğrusunu okur; sen durmadan devam etsen de takip yerinde kalır.";
   $("o-has").value = D.dinle.has;
   $("mushaf").classList.toggle("gizle", D.dinle.gizle);
 }
 $("o-gizle").onclick = () => { D.dinle.gizle = !D.dinle.gizle; kaydet(); secenekCiz(); };
 $("o-meal").onclick = () => { D.dinle.meal = !D.dinle.meal; kaydet(); secenekCiz(); if (A) mushafCiz(); };
-$("o-ses").onclick = () => { D.dinle.ses = !D.dinle.ses; kaydet(); secenekCiz(); };
-$("o-duzelt").onclick = () => { D.dinle.duzelt = !D.dinle.duzelt; kaydet(); secenekCiz(); toast(D.dinle.duzelt ? "Hata olunca doğrusu okunacak" : "Sadece uyarı verilecek"); };
+$("o-mod").onclick = (e) => { const b = e.target.closest("button[data-m]"); if (!b) return; D.dinle.mod = b.dataset.m; kaydet(); secenekCiz(); };
 $("o-has").onchange = () => { D.dinle.has = $("o-has").value; kaydet(); if (A) A.ot.T = Takip.ESIK[D.dinle.has]; };
 $("d-sure").onchange = () => dinleAc(+$("d-sure").value, 1);
 $("d-sayfa").onchange = () => { const p = parseInt($("d-sayfa").value, 10); if (p >= 1 && p <= TOPLAM_SAYFA && (!A || p !== A.p)) sayfaAc(p); };
@@ -1242,7 +1243,7 @@ async function sayfaAc(p, hedef, devam) {
   const x = k.liste[basPoz];
   if (!serbestOkuma) { D.dinle.sure = x.su; D.dinle.ayet = Math.max(1, x.a + 1); kaydet(); }
   $("d-mod").innerHTML = serbestOkuma ? "📖 <b>Serbest okuma</b> · hiçbir hatmi etkilemez" : "🕋 <b>" + kac(aktifHatim().ad) + "</b> hatmini okuyorsun";
-  mushafCiz();
+  mushafCiz(); hataSayac();
   window.scrollTo({ top: $("mushaf").getBoundingClientRect().top + scrollY - 70 }); // yeni sayfanın başına
   if (devam && $("mik").classList.contains("on")) {
     A.bas = Date.now(); dinliyor = true; durumYaz("Dinliyorum… sayfa " + p, ""); dinleBaslat();
@@ -1311,18 +1312,26 @@ const ayetAdres = (x) => x.a < 0 ? ayetSesi(1, 1) : ayetSesi(x.su, x.a + 1);
 
 // Hata olunca: dinlemeyi durdur, doğrusunu okut, sonra o ayetin başından tekrar dinle
 // Hata olunca: hoca sadece hatalı kelimeyi okur; dinleme kesilmez, sen okumaya devam edersin
-let hocaOkuyor = false;
+// Hoca okurken okuyucunun kelimeleri yine takip edilir (durmadan devam edebilir);
+// mikrofonun duyduğu hocanın sesi (o tek kelime) ise okuyucunun okuması sayılmaz
+let hocaOkuyor = false, hocaYanki = null;
 async function duzelt(h) {
-  if (h.tur === "ayet" || hocaOkuyor) return; // ayet atlamada sadece yazılı uyarı
+  if (hocaOkuyor) return;
   const x = A.liste[h.i];
-  hocaOkuyor = true;
+  hocaOkuyor = true; hocaYanki = { s: Takip.sade(x.t), bit: 0 };
   const el = kelEl[h.i]; if (el) el.classList.add("calan");
   const ok = await calSira([kelimeAdres(x)]);
   if (el) el.classList.remove("calan");
-  // Hoca okurken söylediklerin duyulmamış olabilir: sonraki parçada baştaki boşluk hata sayılmasın
-  // Telefonun tanıması hocanın sesini gecikmeli iletir: 1 sn daha duyulanları senin okuman sayma
-  setTimeout(() => { hocaOkuyor = false; if (A) A.affet = true; }, 1000);
-  if (!ok) toast("Ses çalınamadı (internet?)");
+  hocaOkuyor = false; if (hocaYanki) hocaYanki.bit = Date.now();
+  if (!ok) bip();
+}
+function yankiAyikla(metin) {
+  if (!hocaYanki || (hocaYanki.bit && Date.now() - hocaYanki.bit > 1500)) { hocaYanki = null; return metin; }
+  const k = metin.split(/\s+/).filter(Boolean);
+  const i = k.findIndex((w) => Takip.benzer(Takip.sade(w), hocaYanki.s) >= 0.7);
+  if (i < 0) return metin;
+  k.splice(i, 1); hocaYanki = null; // hocanın bir kez söylediği kelime bir kez ayıklanır
+  return k.join(" ");
 }
 
 // Mushafta kelimeye dokunma: dinle / buradan devam / hata değildi
@@ -1349,13 +1358,14 @@ $("m-sil").onclick = () => {
 };
 
 function bip() {
-  if (!D.dinle.ses || !sesCtx) return;
+  if (!sesCtx || D.dinle.mod === "isaretle") return;
   const o = sesCtx.createOscillator(), g = sesCtx.createGain(), t = sesCtx.currentTime;
   o.frequency.value = 660; o.type = "sine"; g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
   o.connect(g).connect(sesCtx.destination); o.start(t); o.stop(t + 0.3);
 }
 function uyar(h) {
+  if (D.dinle.mod === "isaretle") return; // sadece işaretle: okumayı bölme
   const x = A.liste[h.i];
   const yazi = { atlama: "Atladın: ", ayet: "Ayet atladın: " + (x.a + 1) + ". ayet ", yanlis: "Yanlış okudun, doğrusu: ", harf: "Dikkat, telaffuz: ", durak: "Burada durmak lâzım (م): " }[h.tur];
   $("uyari").innerHTML = kac(yazi) + (h.tur === "ayet" ? "" : `<span class="ar">${yaz(x.t)}</span>`);
@@ -1363,7 +1373,7 @@ function uyar(h) {
   $("uyari").style.display = "block";
   clearTimeout(uyar.t); uyar.t = setTimeout(() => $("uyari").style.display = "none", 3500);
   if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
-  if (D.dinle.duzelt && h.tur !== "ayet" && h.tur !== "durak") duzelt(h); else bip();
+  if (h.tur !== "ayet" && h.tur !== "durak") duzelt(h); else bip();
 }
 
 function dogruUyar(x) {
@@ -1396,7 +1406,26 @@ function ezberIsle() {
     clearTimeout(uyar.t); uyar.t = setTimeout(() => $("uyari").style.display = "none", 5000);
   }
 }
+// Bu sayfadaki düzeltilmemiş hatalar: sayaç ve liste (işaretle modunda okuyucu istediği zaman bakar)
+function hataSayac() {
+  const l = A ? A.ot.hatalar.filter((h) => CIDDI.includes(h.tur) && !h.duzeldi && A.ot.durum[h.i] !== 4) : [];
+  $("d-hatalar").style.display = l.length ? "" : "none";
+  $("d-hatalar").textContent = "⚠️ " + l.length;
+  return l;
+}
+$("d-hatalar").onclick = () => {
+  const l = hataSayac(); if (!l.length) return;
+  sheet("Hatalarım · " + l.length, "Kelimeye dokun: doğrusunu dinle, sayfada göster", l.map((h) => {
+    const x = A.liste[h.i];
+    return ["▶︎ " + yaz(x.t) + " — " + (TURLER[h.tur] || h.tur) + " · " + (x.a < 0 ? "besmele" : (x.a + 1) + ". ayet"), () => {
+      const el = kelEl[h.i]; if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("calan"); setTimeout(() => el.classList.remove("calan"), 2500); }
+      sesAc(); calSira([kelimeAdres(x)]);
+    }];
+  }));
+};
 function isle(metin) {
+  metin = yankiAyikla(metin);
+  if (!metin.trim()) return;
   const r = A.ot.uygula(metin, true, A.affet); A.affet = false;
   const simdiZaman = Date.now();
   let uyarildi = false;
@@ -1415,7 +1444,7 @@ function isle(metin) {
   const x = A.liste[Math.min(A.ot.poz, A.liste.length - 1)];
   if (!serbestOkuma) { D.dinle.sure = x.su; D.dinle.ayet = Math.max(1, x.a + 1); }
   ezberIsle(); kaydet();
-  boya(); simdi(A.ot.poz, true);
+  boya(); simdi(A.ot.poz, true); hataSayac();
   if (A.ot.poz >= A.liste.length) {
     if (A.p < TOPLAM_SAYFA && $("mik").classList.contains("on")) { oturumBitir(true); toast("Sayfa " + A.p + " bitti, sayfa " + (A.p + 1) + " açıldı"); sayfaAc(A.p + 1, null, true); }
     else { durumYaz(A.p === TOPLAM_SAYFA ? "Hatim bitti, maşallah! 🌙" : "Sayfa bitti, maşallah! 🌙", ""); dur(); oturumBitir(); }
@@ -1451,6 +1480,13 @@ document.addEventListener("visibilitychange", () => {
   setTimeout(() => { if (dinliyor && !rec) try { dinleBaslat(); durumYaz("Dinliyorum… kaldığın yerden devam", ""); } catch {} }, 300);
 });
 
+// Tanıma bekçisi: telefon tanımayı kapatıp yeniden açamazsa (ör. hoca sesi çalarken) kendiliğinden yeniden başlatır
+let recAktif = false;
+setInterval(() => {
+  if (!dinliyor || document.hidden || recAktif) return;
+  try { if (rec) { rec.onend = null; rec.abort(); } } catch {}
+  rec = null; try { dinleBaslat(); } catch {}
+}, 2500);
 function dinleBaslat() {
   uyanikTut();
   rec = new SR();
@@ -1468,7 +1504,7 @@ function dinleBaslat() {
     if (hazir <= islenen) return;
     const parca = onceki.slice(islenen, hazir).join(" ");
     islenen = hazir;
-    if (!hocaOkuyor && dinliyor && A) isle(parca);
+    if (dinliyor && A) isle(parca);
   };
   rec.onresult = (e) => {
     let ara = "";
@@ -1481,7 +1517,7 @@ function dinleBaslat() {
           bitenler.add(i);
           const kalan = kelimelereAyir(yeniKisim(t)).slice(islenen).join(" ");
           sonFinal = t.trim(); islenen = 0; onceki = [];
-          if (kalan && !hocaOkuyor) isle(kalan);
+          if (kalan) isle(kalan);
           if (A && dinliyor) A.ot.durdu(); // tanıma cümleyi bitirdi: okuyucu durdu
         }
       } else ara += " " + yeniKisim(t);
@@ -1496,7 +1532,6 @@ function dinleBaslat() {
     isleAra(Math.min(ortak, H.length - 1));
     // Uzun sessizlik: her şey işlendiyse burada durulmuş demektir
     bekle = setTimeout(() => { if (dinliyor && A && islenen >= onceki.length) A.ot.durdu(); }, 1200);
-    if (hocaOkuyor) return;
     const r = A.ot.uygula(H.slice(islenen).join(" "), false); // kalan kısım için sadece önizleme
     simdi(r.poz, false); $("duyulan").textContent = ara.trim();
   };
@@ -1506,8 +1541,11 @@ function dinleBaslat() {
       dur(); alert("Mikrofon izni verilmedi. Tarayıcı ayarlarından bu siteye mikrofon izni ver.");
     } else if (e.error === "network") { dur(); durumYaz("İnternet yok: ses tanıma çalışmıyor", ""); }
   };
-  rec.onend = () => { if (dinliyor && !document.hidden) setTimeout(() => { if (dinliyor && !document.hidden) try { dinleBaslat(); } catch {} }, 200); };
-  rec.start();
+  const buRec = rec;
+  rec.onstart = () => { recAktif = true; };
+  rec.onend = () => { if (rec !== buRec) return; recAktif = false; if (dinliyor && !document.hidden) setTimeout(() => { if (dinliyor && !document.hidden && rec === buRec) try { dinleBaslat(); } catch {} }, 200); };
+  recAktif = true;
+  try { rec.start(); } catch { recAktif = false; }
 }
 function dur() {
   dinliyor = false; sesDur(); uyanikBirak();
@@ -1663,7 +1701,7 @@ Bulut.basla();
 // Davet linkiyle gelindi ama giriş yok: önce giriş yapması gerektiğini söyle
 if (davetGrup && !localStorage.getItem("kuran-bulut")) setTimeout(() => {
   if (Bulut.girisli()) return;
-  sheet("👥 Hatim grubuna davet", "Gruba katılmak için önce giriş yap (Google ya da e-posta). Giriş yapınca davet kendiliğinden açılır.", [["Giriş ekranına git", () => { sekme("ayar"); setTimeout(() => $("h-yok").scrollIntoView({ block: "center" }), 100); }]]);
+  sheet("👥 Hatim grubuna davet", "Gruba katılmak için önce giriş yap (Google ya da e-posta). Giriş yapınca davet kendiliğinden açılır.", [["Giriş ekranına git", () => { sekme("ayar"); $("h-yok").closest("details").open = true; setTimeout(() => $("h-yok").scrollIntoView({ block: "center" }), 100); }]]);
 }, 1500);
 
 ciz();

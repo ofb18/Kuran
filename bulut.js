@@ -160,21 +160,31 @@
   const ben = () => kullanici && { uid: kullanici.uid, ad: kullanici.displayName || (kullanici.email || "").split("@")[0] || "Ben" };
   const grupRef = (gid) => fb.fs.doc(fb.db, "gruplar", gid);
   function girisGerek() { if (!kullanici) throw new Error("Grup hatmi için önce Ayarlar'dan giriş yap."); }
+  // Firebase hatalarını Türkçe açıklamaya çevir; sunucu cevap vermezse bekletme
+  const ZAMAN_ASIMI = "Sunucuya ulaşılamadı. İnterneti kontrol et; Firestore kuralları (firestore.rules) yayınlanmamış olabilir.";
+  async function sar(f, sure) {
+    try {
+      return await (sure ? Promise.race([f(), new Promise((_, r) => setTimeout(() => r(new Error(ZAMAN_ASIMI)), sure))]) : f());
+    } catch (e) {
+      if (e && e.code === "permission-denied") throw new Error("Firebase izin vermedi: Firestore kurallarına grup kuralı eklenmemiş (firestore.rules dosyasını Firebase Console → Firestore → Rules'a yapıştırıp Publish de).");
+      throw new Error((e && e.code && hataYazi(e)) || (e && e.message) || "Bir sorun çıktı");
+    }
+  }
   async function grupKur(ad, bitis, birim) {
     await yukle(); girisGerek();
     const b = ben(), ref = fb.fs.doc(fb.fs.collection(fb.db, "gruplar"));
-    await fb.fs.setDoc(ref, { ad, bitis, birim, yonetici: b.uid, yoneticiAd: b.ad, olusturma: Date.now(), uyeler: { [b.uid]: { ad: b.ad } }, parca: {} });
+    await sar(() => fb.fs.setDoc(ref, { ad, bitis, birim, yonetici: b.uid, yoneticiAd: b.ad, olusturma: Date.now(), uyeler: { [b.uid]: { ad: b.ad } }, parca: {} }), 12000);
     return ref.id;
   }
-  async function grupOku(gid) { await yukle(); girisGerek(); const s = await fb.fs.getDoc(grupRef(gid)); return s.exists() ? s.data() : null; }
-  async function grupKatil(gid) { await yukle(); girisGerek(); const b = ben(); await fb.fs.updateDoc(grupRef(gid), { ["uyeler." + b.uid]: { ad: b.ad } }); }
-  async function grupAyril(gid) { await yukle(); girisGerek(); await fb.fs.updateDoc(grupRef(gid), { ["uyeler." + kullanici.uid]: fb.fs.deleteField() }); }
-  async function grupSil(gid) { await yukle(); girisGerek(); await fb.fs.deleteDoc(grupRef(gid)); }
+  async function grupOku(gid) { await yukle(); girisGerek(); const s = await sar(() => fb.fs.getDoc(grupRef(gid)), 12000); return s.exists() ? s.data() : null; }
+  async function grupKatil(gid) { await yukle(); girisGerek(); const b = ben(); await sar(() => fb.fs.updateDoc(grupRef(gid), { ["uyeler." + b.uid]: { ad: b.ad } }), 12000); }
+  async function grupAyril(gid) { await yukle(); girisGerek(); await sar(() => fb.fs.updateDoc(grupRef(gid), { ["uyeler." + kullanici.uid]: fb.fs.deleteField() }), 12000); }
+  async function grupSil(gid) { await yukle(); girisGerek(); await sar(() => fb.fs.deleteDoc(grupRef(gid)), 12000); }
   // Parça işlemi (alma, bırakma, okundu, yöneticinin ataması) aynı anda iki kişi almasın diye işlem (transaction) içinde
   async function parcaIslem(gid, n, islem, kime) {
     await yukle(); girisGerek();
     const b = ben();
-    return fb.fs.runTransaction(fb.db, async (tx) => {
+    return sar(() => fb.fs.runTransaction(fb.db, async (tx) => {
       const snap = await tx.get(grupRef(gid));
       if (!snap.exists()) throw new Error("Grup bulunamadı.");
       const g = snap.data(), p = (g.parca || {})[n], yonetici = g.yonetici === b.uid, alan = "parca." + n;
@@ -191,7 +201,7 @@
         if (islem === "birak") tx.update(grupRef(gid), { [alan]: fb.fs.deleteField() });
         else tx.update(grupRef(gid), { [alan + ".durum"]: islem === "okundu" ? "okundu" : "alindi", [alan + ".zaman"]: Date.now() });
       }
-    });
+    }), 15000);
   }
   async function grupDinle(gid, cb, hataCb) {
     await yukle(); girisGerek();
