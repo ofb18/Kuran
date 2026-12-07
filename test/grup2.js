@@ -1,0 +1,41 @@
+const { chromium } = require('playwright');
+const fs = require('fs');
+const F = __dirname + '/fb/', O = __dirname + '/cikti/';
+const sahte = { 'firebase-app.js': 'app.js', 'firebase-auth.js': 'auth.js', 'firebase-firestore.js': 'fs.js' };
+async function sayfa(ctx, kim) {
+  const p = await ctx.newPage(); await p.setViewportSize({ width: 400, height: 900 });
+  p.on('pageerror', e => console.log(kim, 'ERR', e.message)); p.on('dialog', d => d.accept());
+  await p.route('https://www.gstatic.com/firebasejs/**', (r) => { const ad = r.request().url().split('/').pop(); r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(F + sahte[ad]) }); });
+  await p.addInitScript((kim) => { window.__mockUser = kim === 'omer' ? { uid: 'u-omer', displayName: 'Ömer Faruk', email: 'o@x' } : { uid: 'u-ali', displayName: 'Ali Veli', email: 'a@x' }; localStorage.setItem('kuran-bulut', '1'); }, kim);
+  return p;
+}
+const yaz = async (p, metin) => { await p.fill('#cs-yaz', metin); await p.click('#cs-yaz-sec'); await p.waitForTimeout(150); };
+const islem = async (p, yazi) => { await p.click(`#cs-islem button:has-text("${yazi}")`); await p.waitForTimeout(500); };
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext();
+  const omer = await sayfa(ctx, 'omer'); await omer.goto('http://localhost:8765/index.html'); await omer.waitForTimeout(1200);
+  await omer.click('nav button[data-s="hatim"]'); await omer.click('#hatim-yeni'); await omer.click('#yh-grup');
+  console.log('dağıtım seçimi var mı:', !!(await omer.$('#yh-birim')));
+  await omer.fill('#yh-ad', 'Aile hatmi'); await omer.click('#yh-tamam'); await omer.waitForTimeout(900);
+  const gid = await omer.evaluate(() => acikGrup);
+  await omer.click('#gr-izgara button[data-c="1"]'); await omer.waitForTimeout(200);
+  await yaz(omer, '1-5'); console.log('Ömer seçim:', await omer.$eval('#sheet-d .sub b', x => x.parentNode.textContent));
+  await islem(omer, 'Ben okuyacağım'); await yaz(omer, '1-3'); await islem(omer, 'Okudum');
+  await omer.click('#sheet-k');
+  const ali = await sayfa(ctx, 'ali'); await ali.goto('http://localhost:8765/index.html?grup=' + gid); await ali.waitForTimeout(1800);
+  await ali.click('#sheet-d button:has-text("Gruba katıl")'); await ali.waitForTimeout(900);
+  await ali.click('#gr-izgara button[data-c="1"]'); await ali.waitForTimeout(200);
+  console.log('Ali için kilitli sayfalar:', await ali.$$eval('#sheet-d .grup-izgara button:disabled', l => l.map(x => x.dataset.p).join(',')));
+  await yaz(ali, '6-9'); await islem(ali, 'Ben okuyacağım'); await ali.click('#sheet-k');
+  await omer.waitForTimeout(400);
+  await omer.click('#gr-izgara button[data-c="1"]'); await omer.waitForTimeout(200);
+  await yaz(omer, '10-12'); await islem(omer, 'Ali Veli okusun');
+  await omer.screenshot({ path: O + 'grup2-cuz.png' });
+  await omer.click('#sheet-k'); await ali.waitForTimeout(500);
+  const parca = await ali.evaluate((gid) => Object.entries(grupOnbellek[gid].parca).map(([n, p]) => n + ':' + p.ad.split(' ')[0] + (p.durum === 'okundu' ? '✓' : '')).join(' '), gid);
+  console.log('Parçalar:', parca);
+  console.log('Ali 1. cüz kartı:', await ali.$eval('#gr-izgara button[data-c="1"]', x => x.innerText.replace(/\n/g, ' | ')));
+  console.log('Ali özet:', await ali.$eval('#grup-detay .grup-ust .sub:nth-of-type(4)', x => x.textContent).catch(() => ''));
+  await ali.evaluate(() => window.scrollTo(0, 0)); await ali.screenshot({ path: O + 'grup2-ali.png' });
+  await b.close();
+})();
