@@ -251,6 +251,7 @@
       </div>
     </div>
     <button class="btn" id="b-oku" style="width:100%;margin-top:14px">🎙️ Kaldığın yerden oku</button>
+    <button class="btn2" id="b-bul" style="width:100%;margin-top:8px">🔎 Herhangi bir yerden oku</button>
   </div>
 
   <div class="card" style="margin-top:12px">
@@ -539,6 +540,7 @@
 <script src="veri.js"></script>
 <script src="takip.js"></script>
 <script src="yazim.js"></script>
+<script src="bul.js"></script>
 <script src="bulut.js"></script>
 <script>
 // ---------- Kayıt ----------
@@ -1424,9 +1426,19 @@ $("d-hatalar").onclick = () => {
   }));
 };
 function isle(metin) {
+  if (arama) { aramaIsle(metin); return; }
   metin = yankiAyikla(metin);
   if (!metin.trim()) return;
   const r = A.ot.uygula(metin, true, A.affet); A.affet = false;
+  // Takip kaybolduysa (okuyucu başka sayfaya geçti) duyulanları bütün Kur'an'da ara
+  if (r.kayip || r.bekliyor) {
+    kayipBuf.push(...metin.split(/\s+/).map(Takip.sade).filter(Boolean)); if (kayipBuf.length > 10) kayipBuf.splice(0, kayipBuf.length - 10);
+    if (!Bul.hazir()) bulYukle().catch(() => {});
+    else if (kayipBuf.length >= 4) {
+      const b = Bul.bul(kayipBuf, Takip.benzer, 0.7, Bul.sira(A.liste[Math.min(A.ot.poz, A.liste.length - 1)].su, Math.max(1, A.liste[Math.min(A.ot.poz, A.liste.length - 1)].a + 1), 1));
+      if (b && sayfaNo(b.su, b.ay) !== A.p) { yerAc(b, b.skor); return; }
+    }
+  } else kayipBuf = [];
   const simdiZaman = Date.now();
   let uyarildi = false;
   // Hatalı kelimeyi tekrar edip doğru okuduysa: düzeltildi olarak işaretle ve haber ver
@@ -1453,6 +1465,65 @@ function isle(metin) {
   durumYaz(r.kayip ? "Takip edemedim: kaldığın kelimeye dokun" : "Dinliyorum… " + SURELER[x.su - 1][0] + " " + (x.a + 1) + ". ayet · sayfa " + A.p, metin);
 }
 
+// ---------- Yer bulma: okuyucu herhangi bir yerden okumaya başlar, uygulama yeri bütün Kur'an'da arar ----------
+let arama = null, kayipBuf = [], bulSoz = null;
+function bulYukle() {
+  if (!bulSoz) bulSoz = fetch("metin/sade.json").then((r) => { if (!r.ok) throw 0; return r.json(); }).then((v) => Bul.kur(v)).catch((e) => { bulSoz = null; throw e; });
+  return bulSoz;
+}
+// Tercih edilen konum: seçili hatimde kaldığın yer (aynı kelimeler birden çok yerde geçerse en yakını seçilir)
+function yakinSira() {
+  if (!Bul.hazir()) return undefined;
+  const d = D.dinle, p = Math.min(D.sayfa + 1, TOPLAM_SAYFA);
+  const [su, ay] = d.sure && sayfaNo(d.sure, d.ayet || 1) === p ? [d.sure, d.ayet || 1] : SAYFALAR[p - 1];
+  return Bul.sira(su, ay, 1);
+}
+const DUA_KELIME = new Set(["بسم", "الله", "الرحمن", "الرحيم", "اعوذ", "بالله", "من", "الشيطان", "الرجيم"]);
+function aramaBaslat() {
+  if (!SR) { alert("Bu tarayıcı ses tanımayı desteklemiyor. Android'de Chrome, iPhone'da Safari ile aç."); return; }
+  sekme("dinle");
+  if (A && A.ot.kelime) oturumBitir(); dur(); A = null;
+  $("mushaf").innerHTML = '<div style="direction:ltr;text-align:center;padding:40px 10px;font-family:inherit;font-size:17px;line-height:1.6">🔎 <b>Okumaya başla</b><br><span class="sub">Birkaç kelimede okuduğun yeri bulup sayfayı açacağım.</span></div>';
+  $("d-mod").innerHTML = "🔎 <b>Yer aranıyor</b>";
+  $("d-hatalar").style.display = "none";
+  arama = { H: [] };
+  bulYukle().catch(() => durumYaz("Arama verisi yüklenemedi: interneti kontrol et", ""));
+  sesAc();
+  try { sesCtx = sesCtx || new (window.AudioContext || window.webkitAudioContext)(); sesCtx.resume(); } catch {}
+  dinliyor = true;
+  $("mik").classList.add("on"); $("mik").textContent = "⏸"; $("d-bitir").style.display = "none";
+  durumYaz("Dinliyorum… okuduğun yeri arıyorum", "");
+  dinleBaslat();
+}
+function aramaIsle(metin) {
+  let w = metin.split(/\s+/).map(Takip.sade).filter(Boolean);
+  if (!arama.H.length) while (w.length && DUA_KELIME.has(w[0])) w.shift(); // baştaki besmele / eûzü
+  arama.H.push(...w); if (arama.H.length > 12) arama.H.splice(0, arama.H.length - 12);
+  $("duyulan").textContent = metin;
+  if (!Bul.hazir()) return;
+  const r = Bul.bul(arama.H, Takip.benzer, 0.7, yakinSira());
+  if (r) yerAc(r, Math.min(arama.H.length, r.skor));
+}
+// Bulunan yeri aç ve takibi oradan sürdür. Kaldığın yerin yakınıysa hatim okuması, değilse serbest okuma sayılır
+async function yerAc(r, kacKelime) {
+  const p = sayfaNo(r.su, r.ay), sir = Math.min(D.sayfa + 1, TOPLAM_SAYFA);
+  serbestOkuma = !(p >= sir - 1 && p <= sir + 2);
+  arama = null; kayipBuf = [];
+  if (A && A.ot.kelime) oturumBitir(true);
+  await sayfaAc(p, { su: r.su, ay: r.ay }, true);
+  if (!A) return;
+  const i = A.liste.findIndex((x) => x.su === r.su && x.a === r.ay - 1 && x.n === r.n);
+  if (i >= 0) {
+    for (let j = Math.max(0, i - (kacKelime || 1) + 1); j <= i; j++) A.ot.durum[j] = 1;
+    A.ot.poz = i + 1; A.ot.kilit = true; A.ot.bekleyen = [];
+    boya(); simdi(A.ot.poz, true);
+  }
+  $("uyari").textContent = "📍 " + SURELER[r.su - 1][0] + " " + r.ay + ". ayet · sayfa " + p + (serbestOkuma ? " · serbest okuma" : "");
+  $("uyari").className = "uyari yesil"; $("uyari").style.display = "block";
+  clearTimeout(uyar.t); uyar.t = setTimeout(() => $("uyari").style.display = "none", 3000);
+  if (!$("mik").classList.contains("on")) baslat();
+}
+
 function baslat() {
   if (!SR) { alert("Bu tarayıcı ses tanımayı desteklemiyor. Android'de Chrome, iPhone'da Safari ile aç."); return; }
   if (!A) return;
@@ -1460,6 +1531,7 @@ function baslat() {
   sesAc();
   try { sesCtx = sesCtx || new (window.AudioContext || window.webkitAudioContext)(); sesCtx.resume(); } catch {}
   if (!A.bas) A.bas = Date.now();
+  bulYukle().catch(() => {});
   dinliyor = true;
   $("mik").classList.add("on"); $("mik").textContent = "⏸"; $("d-bitir").style.display = "";
   durumYaz("Dinliyorum… okumaya başla", "");
@@ -1504,7 +1576,7 @@ function dinleBaslat() {
     if (hazir <= islenen) return;
     const parca = onceki.slice(islenen, hazir).join(" ");
     islenen = hazir;
-    if (dinliyor && A) isle(parca);
+    if (dinliyor && (A || arama)) isle(parca);
   };
   rec.onresult = (e) => {
     let ara = "";
@@ -1522,7 +1594,7 @@ function dinleBaslat() {
         }
       } else ara += " " + yeniKisim(t);
     }
-    if (!ara.trim() || !A || !dinliyor) return;
+    if (!ara.trim() || !dinliyor || (!A && !arama)) return;
     const H = kelimelereAyir(ara);
     let ortak = 0;
     while (ortak < H.length && ortak < onceki.length && H[ortak] === onceki[ortak]) ortak++;
@@ -1532,6 +1604,7 @@ function dinleBaslat() {
     isleAra(Math.min(ortak, H.length - 1));
     // Uzun sessizlik: her şey işlendiyse burada durulmuş demektir
     bekle = setTimeout(() => { if (dinliyor && A && islenen >= onceki.length) A.ot.durdu(); }, 1200);
+    if (!A) { $("duyulan").textContent = ara.trim(); return; }
     const r = A.ot.uygula(H.slice(islenen).join(" "), false); // kalan kısım için sadece önizleme
     simdi(r.poz, false); $("duyulan").textContent = ara.trim();
   };
@@ -1553,7 +1626,8 @@ function dur() {
   $("mik").classList.remove("on"); $("mik").textContent = "🎙️";
   if (A && A.ot.kelime) durumYaz("Durakladı: devam için dokun", "");
 }
-$("mik").onclick = () => dinliyor ? dur() : baslat();
+$("mik").onclick = () => dinliyor ? dur() : A ? baslat() : aramaBaslat();
+$("b-bul").onclick = aramaBaslat;
 $("d-bitir").onclick = () => { dur(); oturumBitir(); };
 
 // Okunan kelimelerden sayfa hesabı: her kelime, ayetinin ve sayfasının küçük bir payı
