@@ -203,12 +203,39 @@
       }
     }), 15000);
   }
+  // Birden çok parça (sayfa) tek işlemde: al / okundu / alindi / birak / ata. Başkasının aldığı sayfalar atlanır.
+  async function parcaToplu(gid, liste, islem, kime) {
+    await yukle(); girisGerek();
+    const b = ben();
+    return sar(() => fb.fs.runTransaction(fb.db, async (tx) => {
+      const snap = await tx.get(grupRef(gid));
+      if (!snap.exists()) throw new Error("Grup bulunamadı.");
+      const g = snap.data(), yonetici = g.yonetici === b.uid, deg = {};
+      let tamam = 0, atlanan = 0;
+      if (islem === "ata" && !yonetici) throw new Error("Dağıtımı sadece grup yöneticisi yapabilir.");
+      const u = kime && (g.uyeler || {})[kime];
+      if (islem === "ata" && !u) throw new Error("Üye bulunamadı.");
+      for (const n of liste) {
+        const p = (g.parca || {})[n], alan = "parca." + n;
+        if (islem === "al") { if (p && p.uid !== b.uid) { atlanan++; continue; } deg[alan] = { uid: b.uid, ad: b.ad, durum: p ? p.durum : "alindi", zaman: Date.now() }; }
+        else if (islem === "ata") deg[alan] = { uid: kime, ad: u.ad, durum: p && p.uid === kime ? p.durum : "alindi", zaman: Date.now() };
+        else {
+          if (!p || (p.uid !== b.uid && !yonetici)) { atlanan++; continue; }
+          if (islem === "birak") deg[alan] = fb.fs.deleteField();
+          else { deg[alan + ".durum"] = islem === "okundu" ? "okundu" : "alindi"; deg[alan + ".zaman"] = Date.now(); }
+        }
+        tamam++;
+      }
+      if (tamam) tx.update(grupRef(gid), deg);
+      return { tamam, atlanan };
+    }), 15000);
+  }
   async function grupDinle(gid, cb, hataCb) {
     await yukle(); girisGerek();
     return fb.fs.onSnapshot(grupRef(gid), (s) => cb(s.exists() ? s.data() : null), (e) => hataCb && hataCb(hataYazi(e)));
   }
 
   const api = { birlestirIki, basla, google, eposta, sifreUnuttum, cikis, yaz, girisli: () => !!kullanici, ben,
-    grupKur, grupOku, grupKatil, grupAyril, grupSil, parcaIslem, grupDinle };
+    grupKur, grupOku, grupKatil, grupAyril, grupSil, parcaIslem, parcaToplu, grupDinle };
   if (typeof module !== "undefined") module.exports = api; else kok.Bulut = api;
 })(this);
