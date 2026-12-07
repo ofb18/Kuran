@@ -78,6 +78,9 @@
   .bars div { flex: 1; background: var(--main); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .85; }
   .bars div.bos { background: var(--line); }
   .bars div.bugun { background: var(--gold); }
+  .dua p.ar { font-family: var(--ar-font), "Amiri Quran", serif; font-size: 26px; line-height: 2.1; text-align: right; direction: rtl; margin: 6px 0 4px; }
+  .dua .okunus { font-style: italic; margin: 4px 0; font-size: 15px; line-height: 1.5; }
+  .dua .anlam { color: var(--muted); margin: 4px 0 12px; font-size: 14px; line-height: 1.55; }
   .tecvid { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px; margin-top: 14px; }
   .tecvid > summary { list-style: none; cursor: pointer; padding: 12px 0; display: flex; flex-direction: column; gap: 2px; }
   .tecvid > summary::-webkit-details-marker { display: none; }
@@ -373,6 +376,102 @@
   </div>
 </section>
 
+<!-- NAMAZ DUALARI -->
+<section id="s-dua">
+  <h1>Namaz Duaları</h1>
+  <div class="sub">Namazdaki sırasıyla. Başlığa dokun: Arapçası, okunuşu ve anlamı açılır.</div>
+
+  <details class="tecvid dua">
+    <summary><b>1 · Kıyam</b><span class="sub">Sübhâneke, Eûzü–Besmele, Fâtiha</span></summary>
+    <h3>Sübhâneke</h3>
+    <p class="ar">سُبْحَانَكَ اللّٰهُمَّ وَبِحَمْدِكَ وَتَبَارَكَ اسْمُكَ وَتَعَالٰى جَدُّكَ وَلَٓا اِلٰهَ غَيْرُكَ</p>
+    <p class="okunus">Sübhânekellâhümme ve bi hamdik ve tebârakesmük ve teâlâ ceddük ve lâ ilâhe ğayrük.</p>
+    <p class="anlam">Allah'ım! Sen eksik sıfatlardan pak ve uzaksın. Seni daima böyle tenzih eder ve överim. Senin adın mübarektir. Varlığın her şeyden üstündür. Senden başka ilah yoktur.</p>
+    <h3>Eûzü – Besmele</h3>
+    <p class="ar">اَعُوذُ بِاللّٰهِ مِنَ الشَّيْطَانِ الرَّجٖيمِ ۝ بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحٖيمِ</p>
+    <p class="okunus">Eûzü billâhi mine'ş-şeytâni'r-racîm. Bismillâhi'r-rahmâni'r-rahîm.</p>
+    <p class="anlam">Kovulmuş şeytandan Allah'a sığınırım. Rahmân ve Rahîm olan Allah'ın adıyla.</p>
+    <h3>Fâtiha ve zamm-ı sure</h3>
+    <p class="anlam">Fâtiha'dan sonra farzların ilk iki rekâtında, vâcip ve sünnetlerin her rekâtında kısa bir sure ya da en az üç kısa ayet okunur.</p>
+    <button class="btn2" id="dua-fatiha" style="width:100%;margin:4px 0 10px">📖 Fâtiha'yı aç</button>
+  </details>
+
+  <details class="tecvid dua">
+    <summary><b>2 · Rükû</b><span class="sub">Eğilince ve doğrulurken</span></summary>
+    <h3>Rükûda (en az 3 kez)</h3>
+    <p class="ar">سُبْحَانَ رَبِّيَ الْعَظٖيمِ</p>
+    <p class="okunus">Sübhâne rabbiye'l-azîm.</p>
+    <p class="anlam">Yüce Rabbimi her türlü noksanlıktan tenzih ederim.</p>
+    <h3>Rükûdan doğrulurken</h3>
+    <p class="ar">سَمِعَ اللّٰهُ لِمَنْ حَمِدَهُ</p>
+    <p class="okunus">Semi'allâhü limen hamideh.</p>
+    <p class="anlam">Allah kendisine hamd edeni işitir.</p>
+    <h3>Doğrulunca</h3>
+    <p class="ar">رَبَّنَا لَكَ الْحَمْدُ</p>
+    <p class="okunus">Rabbenâ leke'l-hamd.</p>
+    <p class="anlam">Rabbimiz! Hamd sana mahsustur.</p>
+  </details>
+
+  <details class="tecvid dua">
+    <summary><b>3 · Secde</b><span class="sub">Her secdede</span></summary>
+    <h3>Secdede (en az 3 kez)</h3>
+    <p class="ar">سُبْحَانَ رَبِّيَ الْاَعْلٰى</p>
+    <p class="okunus">Sübhâne rabbiye'l-a'lâ.</p>
+    <p class="anlam">En yüce olan Rabbimi her türlü noksanlıktan tenzih ederim.</p>
+  </details>
+
+  <details class="tecvid dua">
+    <summary><b>4 · Oturuş: Tahiyyat</b><span class="sub">Her oturuşta okunur</span></summary>
+    <p class="ar">اَلتَّحِيَّاتُ لِلّٰهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ اَلسَّلَامُ عَلَيْكَ اَيُّهَا النَّبِيُّ وَرَحْمَةُ اللّٰهِ وَبَرَكَاتُهُ اَلسَّلَامُ عَلَيْنَا وَعَلٰى عِبَادِ اللّٰهِ الصَّالِحٖينَ اَشْهَدُ اَنْ لَٓا اِلٰهَ اِلَّا اللّٰهُ وَاَشْهَدُ اَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ</p>
+    <p class="okunus">Et-tehiyyâtü lillâhi ve's-salavâtü ve't-tayyibât. Es-selâmü aleyke eyyühe'n-nebiyyü ve rahmetullâhi ve berakâtüh. Es-selâmü aleynâ ve alâ ibâdillâhi's-sâlihîn. Eşhedü en lâ ilâhe illallâh ve eşhedü enne Muhammeden abdühû ve resûlüh.</p>
+    <p class="anlam">Dil ile, beden ile ve mal ile yapılan bütün ibadetler Allah'adır. Ey Peygamber! Allah'ın selamı, rahmeti ve bereketi senin üzerine olsun. Selam bizim üzerimize ve Allah'ın iyi kulları üzerine olsun. Şahitlik ederim ki Allah'tan başka ilah yoktur. Yine şahitlik ederim ki Muhammed O'nun kulu ve elçisidir.</p>
+  </details>
+
+  <details class="tecvid dua">
+    <summary><b>5 · Salli – Bârik</b><span class="sub">Son oturuşta Tahiyyattan sonra</span></summary>
+    <h3>Allâhümme salli</h3>
+    <p class="ar">اَللّٰهُمَّ صَلِّ عَلٰى مُحَمَّدٍ وَعَلٰٓى اٰلِ مُحَمَّدٍ كَمَا صَلَّيْتَ عَلٰٓى اِبْرٰهٖيمَ وَعَلٰٓى اٰلِ اِبْرٰهٖيمَ اِنَّكَ حَمٖيدٌ مَجٖيدٌ</p>
+    <p class="okunus">Allâhümme salli alâ Muhammedin ve alâ âli Muhammed, kemâ salleyte alâ İbrâhîme ve alâ âli İbrâhîm, inneke hamîdün mecîd.</p>
+    <p class="anlam">Allah'ım! Muhammed'e ve Muhammed'in ümmetine rahmet eyle; şerefini yücelt. İbrahim'e ve İbrahim'in ümmetine rahmet ettiğin gibi. Şüphesiz sen övülmeye layıksın, şan ve şeref sahibisin.</p>
+    <h3>Allâhümme bârik</h3>
+    <p class="ar">اَللّٰهُمَّ بَارِكْ عَلٰى مُحَمَّدٍ وَعَلٰٓى اٰلِ مُحَمَّدٍ كَمَا بَارَكْتَ عَلٰٓى اِبْرٰهٖيمَ وَعَلٰٓى اٰلِ اِبْرٰهٖيمَ اِنَّكَ حَمٖيدٌ مَجٖيدٌ</p>
+    <p class="okunus">Allâhümme bârik alâ Muhammedin ve alâ âli Muhammed, kemâ bârakte alâ İbrâhîme ve alâ âli İbrâhîm, inneke hamîdün mecîd.</p>
+    <p class="anlam">Allah'ım! Muhammed'e ve Muhammed'in ümmetine hayır ve bereket ver. İbrahim'e ve İbrahim'in ümmetine verdiğin gibi. Şüphesiz sen övülmeye layıksın, şan ve şeref sahibisin.</p>
+  </details>
+
+  <details class="tecvid dua">
+    <summary><b>6 · Rabbenâ duaları</b><span class="sub">Salli–Bârik'ten sonra, selamdan önce</span></summary>
+    <h3>Rabbenâ âtinâ</h3>
+    <p class="ar">رَبَّنَٓا اٰتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْاٰخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ</p>
+    <p class="okunus">Rabbenâ âtinâ fi'd-dünyâ haseneten ve fi'l-âhireti haseneten ve kınâ azâbe'n-nâr.</p>
+    <p class="anlam">Rabbimiz! Bize dünyada iyilik ver, ahirette de iyilik ver. Bizi ateş azabından koru. <span class="sub">(Bakara 201)</span></p>
+    <h3>Rabbenağfirlî</h3>
+    <p class="ar">رَبَّنَا اغْفِرْ لٖي وَلِوَالِدَيَّ وَلِلْمُؤْمِنٖينَ يَوْمَ يَقُومُ الْحِسَابُ</p>
+    <p class="okunus">Rabbenağfirlî ve li-vâlideyye ve li'l-mü'minîne yevme yekûmü'l-hisâb.</p>
+    <p class="anlam">Rabbimiz! Hesap gününde beni, anamı, babamı ve bütün müminleri bağışla. <span class="sub">(İbrâhim 41)</span></p>
+  </details>
+
+  <details class="tecvid dua">
+    <summary><b>7 · Selam</b><span class="sub">Önce sağa, sonra sola</span></summary>
+    <p class="ar">اَلسَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللّٰهِ</p>
+    <p class="okunus">Es-selâmü aleyküm ve rahmetullâh.</p>
+    <p class="anlam">Allah'ın selamı ve rahmeti üzerinize olsun.</p>
+  </details>
+
+  <details class="tecvid dua">
+    <summary><b>Vitir: Kunut duaları</b><span class="sub">Vitrin 3. rekâtında, rükûdan önce</span></summary>
+    <p class="anlam">Üçüncü rekâtta zamm-ı sureden sonra tekbir alınıp eller kaldırılır, tekrar bağlanır ve iki kunut duası okunur.</p>
+    <h3>Birinci kunut</h3>
+    <p class="ar">اَللّٰهُمَّ اِنَّا نَسْتَعٖينُكَ وَنَسْتَغْفِرُكَ وَنَسْتَهْدٖيكَ وَنُؤْمِنُ بِكَ وَنَتُوبُ اِلَيْكَ وَنَتَوَكَّلُ عَلَيْكَ وَنُثْنٖي عَلَيْكَ الْخَيْرَ كُلَّهُ نَشْكُرُكَ وَلَا نَكْفُرُكَ وَنَخْلَعُ وَنَتْرُكُ مَنْ يَفْجُرُكَ</p>
+    <p class="okunus">Allâhümme innâ neste'înüke ve nestağfirüke ve nestehdîk. Ve nü'minü bike ve netûbü ileyk. Ve netevekkelü aleyk. Ve nüsnî aleyke'l-hayra küllehû neşkürük. Ve lâ nekfürük. Ve nahle'u ve netrükü men yefcürük.</p>
+    <p class="anlam">Allah'ım! Senden yardım isteriz, günahlarımızı bağışlamanı isteriz, razı olduğun şeylere hidayet etmeni isteriz. Sana inanırız, sana tövbe ederiz. Sana güveniriz. Bize verdiğin bütün nimetleri bilerek seni hayır ile överiz. Sana şükrederiz. Hiçbir nimetini inkâr etmeyiz. Nimetlerini inkâr edeni ve sana karşı geleni bırakırız.</p>
+    <h3>İkinci kunut</h3>
+    <p class="ar">اَللّٰهُمَّ اِيَّاكَ نَعْبُدُ وَلَكَ نُصَلّٖي وَنَسْجُدُ وَاِلَيْكَ نَسْعٰى وَنَحْفِدُ نَرْجُو رَحْمَتَكَ وَنَخْشٰى عَذَابَكَ اِنَّ عَذَابَكَ بِالْكُفَّارِ مُلْحِقٌ</p>
+    <p class="okunus">Allâhümme iyyâke na'büdü ve leke nüsallî ve nescüdü ve ileyke nes'â ve nahfidü. Nercû rahmeteke ve nahşâ azâbeke. İnne azâbeke bi'l-küffâri mülhık.</p>
+    <p class="anlam">Allah'ım! Biz yalnız sana kulluk ederiz. Namazı yalnız senin için kılarız, ancak sana secde ederiz. Yalnız sana koşar ve sana yaklaştıracak ibadetleri yapmaya çalışırız. Rahmetini umarız, azabından korkarız. Şüphesiz senin azabın kâfirlere ulaşacaktır.</p>
+  </details>
+</section>
+
 <!-- GEÇMİŞ / AYARLAR -->
 <section id="s-ayar">
   <h1>Ayarlar</h1>
@@ -512,6 +611,7 @@
   <button data-s="dinle" hidden><span>🎙️</span>Dinle</button>
   <button data-s="hatim"><span>🕋</span>Hatimler</button>
   <button data-s="sure"><span>📜</span>Kur'an</button>
+  <button data-s="dua"><span>🤲</span>Dualar</button>
   <button data-s="ayar"><span>⚙️</span>Ayarlar</button>
 </nav>
 
@@ -1729,6 +1829,7 @@ function dur() {
 }
 $("mik").onclick = () => dinliyor ? dur() : A ? baslat() : aramaBaslat();
 $("b-bul").onclick = aramaBaslat;
+$("dua-fatiha").onclick = () => buradanOku(1, 1);
 $("d-bitir").onclick = () => { dur(); oturumBitir(); };
 
 // Okunan kelimelerden sayfa hesabı: her kelime, ayetinin ve sayfasının küçük bir payı
