@@ -1390,22 +1390,32 @@ function ezberIsle() {
   for (let i = 0; i < Math.min(ot.poz, L.length); i++) { const x = L[i]; if (x.a < 0) continue; (gruplar[x.su + ":" + x.a] = gruplar[x.su + ":" + x.a] || []).push(i); }
   D.ezberAyet = D.ezberAyet || {};
   const biten = [];
+  let eksikMesaj = "";
   for (const [k, ids] of Object.entries(gruplar)) {
     const son = ids[ids.length - 1];
     if (son >= ot.poz) continue; // ayet henüz bitmedi
     if (ids.some((i) => ot.durum[i] === 0 && !L[i].opt)) continue; // ayetin tamamı bu oturumda okunmadı
     const [su, a] = k.split(":").map(Number), ay = a + 1;
-    const hatasiz = ids.every((i) => ot.durum[i] === 1 || (L[i].opt && ot.durum[i] === 0));
+    // Ezber için gerçek hatalar sayılır (yanlış kelime, atlama). Ses tanımanın kelimeyi biraz farklı duymasından
+    // gelen telaffuz uyarıları ve okuyucunun hemen düzelttiği kelimeler ayeti bozmaz.
+    const sadeceHarf = (i) => ot.hatalar.filter((h) => h.i === i).every((h) => h.tur === "harf");
+    const hatasiz = ids.every((i) => ot.durum[i] === 1 || ot.durum[i] === 4 || (L[i].opt && ot.durum[i] === 0) || (ot.durum[i] === 2 && sadeceHarf(i)));
     const m = D.ezberAyet[su] = D.ezberAyet[su] || {};
     if (hatasiz) m[ay] = 1; else delete m[ay];
     const say = Object.keys(m).length;
     if (say >= SURELER[su - 1][1] && D.ezber[su] !== 2) { D.ezber[su] = 2; biten.push(su); }
     else if (say && !D.ezber[su]) D.ezber[su] = 1;
+    // Surenin son ayeti bitti ama sure tamamlanmadı: hangi ayetlerin eksik kaldığını söyle
+    if (ay === SURELER[su - 1][1] && D.ezber[su] !== 2 && !(ezberIsle.bildirildi || {})[su + ":" + A.bas]) {
+      (ezberIsle.bildirildi = ezberIsle.bildirildi || {})[su + ":" + A.bas] = 1;
+      const eksik = []; for (let x = 1; x <= SURELER[su - 1][1] && eksik.length < 6; x++) if (!m[x]) eksik.push(x);
+      eksikMesaj = "📖 " + SURELER[su - 1][0] + ": " + say + "/" + SURELER[su - 1][1] + " ayet ezber tamam · tekrar oku: " + eksik.join(", ") + (say + eksik.length < SURELER[su - 1][1] ? "…" : "") + ". ayet";
+    }
   }
-  if (biten.length) {
-    $("uyari").textContent = "🎉 " + biten.map((su) => SURELER[su - 1][0]).join(", ") + " suresini ezberledin! Maşallah";
-    $("uyari").className = "uyari yesil"; $("uyari").style.display = "block";
-    clearTimeout(uyar.t); uyar.t = setTimeout(() => $("uyari").style.display = "none", 5000);
+  if (biten.length || eksikMesaj) {
+    $("uyari").textContent = biten.length ? "🎉 " + biten.map((su) => SURELER[su - 1][0]).join(", ") + " suresini ezberledin! Maşallah" : eksikMesaj;
+    $("uyari").className = "uyari " + (biten.length ? "yesil" : "sari"); $("uyari").style.display = "block";
+    clearTimeout(uyar.t); uyar.t = setTimeout(() => $("uyari").style.display = "none", 6000);
   }
 }
 // Bu sayfadaki düzeltilmemiş hatalar: sayaç ve liste (işaretle modunda okuyucu istediği zaman bakar)
