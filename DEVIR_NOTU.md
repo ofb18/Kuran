@@ -33,7 +33,7 @@ Statik bir PWA (derleme yok). GitHub Pages'te yayında: **https://ofb18.github.i
   - Scheherazade, Noto Naskh, Lateef: OFL lisanslı.
   - `amiri-quran.woff2`: Kökte duruyor.
 - `sw.js`: Önbellek. Ağ önce gelir, yoksa önbellek kullanılır.
-- `firestore.rules`: Firebase kuralları. **Kullanıcı yayınladı**, gruplar çalışıyor.
+- `firestore.rules`: Firebase kuralları. Eski sürümü yayında; 14 Aralık 2026'da sıkılaştırılan sürümü **kullanıcının Firebase Console'da yayınlaması bekleniyor**.
 - `test/`: Playwright testleri ve sahte Firebase (`test/fb/`). Çalıştırma aşağıda.
 
 ## Veri modeli (`localStorage["kuran-takip-v1"]`, bulutta `kuran/{uid}.veri`)
@@ -78,6 +78,7 @@ Statik bir PWA (derleme yok). GitHub Pages'te yayında: **https://ofb18.github.i
 ```bash
 python3 -m http.server 8765 &      # depo kökünde
 node test/bultest.js                # yer bulma doğruluğu (tarayıcısız)
+node test/kural.js                  # grup kuralları, benzetimle (tarayıcısız)
 node test/mod.js anlik              # hata sonrası durmadan devam + hoca yankısı (isaretle | anlik bekci)
 node test/test3.js devam            # yanlış kelime uyarısı (tekrar | geriden | devam)
 node test/durak.js durdu            # lâzım durak (durdu | durmadi)
@@ -103,6 +104,6 @@ node test/bulapp.js kursi           # uygulamada yer bulma (kursi | gecis)
 2. **Türk mushafı yazımı kurallarla yapılıyor:** Tek ayetle doğrulandı; başka kelimelerde fark çıkabilir. Kullanıcı gördükçe bildirecek.
 3. **Sayfa numaraları:** Kullanıcının basılı mushafı (Diyanet) ile uygulama arasında 1 sayfa kayma var (onun 12. sayfası = uygulamada 13). Söylendi, kullanıcı karar vermedi.
 4. **Dualar:** Metinleri bir kaynakla karşılaştırılmadı; kullanıcının kontrol etmesi önerildi.
-5. **Grup kuralları:** Üyeler teknik olarak birbirinin parçasını değiştirebilir, arayüz engelliyor. Daha sıkı kural istenirse `firestore.rules` güncellenmeli.
+5. **Grup kuralları:** Yeni kurallarda gruplar listelenemez, üye olmayan sadece kendini ekleyebilir, üye listesini yönetici dışında kimse değiştiremez. Kalan açık: bir üye başka üyenin parçasını teknik olarak değiştirebilir (arayüz engelliyor). Kapatmak için uygulamanın yazma biçimi de değişmeli; kurallarda döngü olmadığı için yalnız kural dosyasıyla yapılamıyor.
 6. **Eski "Hatmim" kaydı:** Eşitleme hatası yüzünden kaldığın yer 15'te kalmış olabilir; kullanıcıya 17. sayfayı açıp devam etmesi söylendi.
 7. **GitHub erişimi:** `ofb18` organizasyonunda Claude uygulaması kurulu ve Kuran deposuna erişim verildi (push çalışıyor).
