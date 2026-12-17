@@ -33,7 +33,7 @@ Statik bir PWA (derleme yok). GitHub Pages'te yayında: **https://ofb18.github.i
   - Scheherazade, Noto Naskh, Lateef: OFL lisanslı.
   - `amiri-quran.woff2`: Kökte duruyor.
 - `sw.js`: Önbellek. Ağ önce gelir, yoksa önbellek kullanılır.
-- `firestore.rules`: Firebase kuralları. Eski sürümü yayında; 14 Aralık 2026'da sıkılaştırılan sürümü **kullanıcının Firebase Console'da yayınlaması bekleniyor**.
+- `firestore.rules`: Firebase kuralları. 14 Aralık 2026'da sıkılaştırıldı; **kullanıcı yayınladığını bildirdi** (17 Aralık 2026). Telefonda grup denemesi henüz doğrulanmadı.
 - `test/`: Playwright testleri ve sahte Firebase (`test/fb/`). Çalıştırma aşağıda.
 
 ## Veri modeli (`localStorage["kuran-takip-v1"]`, bulutta `kuran/{uid}.veri`)
